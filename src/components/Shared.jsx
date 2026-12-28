@@ -123,9 +123,7 @@ export function LoadingState({ detail = false }) {
         {detail ? "Opening their profile…" : "Finding your campus people…"}
       </h2>
       <p>
-        The student service may need a moment to wake up.
-        <br />
-        If it has been idle, this can take up to five minutes.
+        Bringing your campus directory together.
       </p>
     </div>
   );

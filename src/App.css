@@ -10,6 +10,69 @@
   --border: #dfcde5;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.profile-management {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+.danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid #af3853;
+  border-radius: 9px;
+  background: #fff7f8;
+  color: #92283f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.danger-button:hover {
+  background: #fbe5e9;
+}
+.delete-dialog {
+  width: min(460px, calc(100% - 40px));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 20px 60px #26132e30;
+}
+.delete-dialog::backdrop {
+  background: #26132e70;
+}
+.delete-dialog h2 {
+  font-size: 23px;
+  line-height: 1.25;
+}
+.delete-dialog p {
+  color: var(--muted);
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.form-error {
+  color: #92283f !important;
+}
+.editor-field { display: grid; gap: 7px; margin-bottom: 17px; }
+.editor-field label { margin-bottom: 0; }
+
 body {
   background: #efeceb;
   color: var(--ink);

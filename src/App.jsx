@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { EmptyState, Footer, NavBar } from "./components/Shared";
 import { DiscoverPage, QuestsPage, SavedPage } from "./pages/BrowsePages";
-import { MyProfilePage, StudentProfilePage } from "./pages/ProfilePages";
+import { StudentProfilePage } from "./pages/ProfilePages";
+import { MyProfilePage, EditProfilePage } from "./pages/ProfileEditor";
 import useStudents from "./hooks/useStudents";
 import useStoredState from "./hooks/useStoredState";
 import { quests } from "./data/quests";
@@ -41,9 +42,9 @@ function RouteEffects() {
 
 export default function App() {
   const resource = useStudents();
-  // New keys keep Assignment 3's fictional IDs separate from actual API IDs.
+  // Local PostgreSQL IDs are separate from the previous shared workshop directory.
   const [savedIds, setSavedIds] = useStoredState(
-    "sidequest-saved-people-v2",
+    "sidequest-local-saved-people-v1",
     [],
     validPersonIds,
   );
@@ -64,6 +65,20 @@ export default function App() {
         ? current.filter((item) => item !== id)
         : [...current, id],
     );
+  const [myProfileId, setMyProfileId] = useStoredState(
+    "sidequest-local-profile-id-v1",
+    "",
+    (value) => typeof value === "string" && /^\d*$/.test(value),
+  );
+  function profileSaved(person) {
+    setMyProfileId(person.id);
+    resource.retry();
+  }
+  function profileDeleted(id) {
+    setSavedIds((current) => current.filter((savedId) => savedId !== id));
+    if (myProfileId === id) setMyProfileId("");
+    resource.retry();
+  }
   const peopleProps = { resource, savedIds, onToggleSave: togglePerson };
   const questProps = { savedQuestIds, onToggleQuest: toggleQuest };
 
@@ -88,10 +103,20 @@ export default function App() {
               <StudentProfilePage
                 savedIds={savedIds}
                 onToggleSave={togglePerson}
+                onDeleted={profileDeleted}
               />
             }
           />
-          <Route path="/my-profile" element={<MyProfilePage />} />
+          <Route
+            path="/my-profile"
+            element={
+              <MyProfilePage profileId={myProfileId} onSaved={profileSaved} />
+            }
+          />
+          <Route
+            path="/students/:id/edit"
+            element={<EditProfilePage onSaved={profileSaved} />}
+          />
           <Route
             path="*"
             element={

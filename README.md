@@ -1,84 +1,90 @@
 # SideQuest
 
-Good plans. Better company. A React app for meeting Northwestern students and making small campus plans, with a purple and cream interface and responsive profile cards.
+Good plans. Better company. A React app for Northwestern campus connections, with purple and cream styling, responsive profile cards, real routes, and a PostgreSQL-backed directory.
 
-## Run locally
+## Assignment 5: run both projects
 
-Use a current Node.js version supported by Vite 8 (this project was verified with Node 26).
+Backend repository: [users-api, hw-5](https://github.com/Sophia-code-createj/users-api/tree/hw-5).
+
+First start Docker Desktop, then run these commands in the **backend** folder:
 
 ```sh
 npm ci
+npm run setup:env
+npm run db:up
+npm run db:init
+npm run db:seed
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually http://localhost:5173.
+Keep that terminal running. In a separate terminal in this **frontend** folder:
 
 ```sh
-npm run build  # Production build in dist/
-npm run lint   # React and JavaScript checks
-npm test       # Browser regression tests; requires Google Chrome
+npm ci
+cp .env.example .env
+npm run dev
 ```
 
-The browser tests use isolated fixtures and never modify the workshop database. For a live check, run the app normally and open Discover and a student profile.
+Open the Vite URL, usually http://localhost:5173. The API runs at http://127.0.0.1:3001/users and stores users in PostgreSQL. The backend README explains database setup and persistence.
 
-## Assignment 4
+The frontend `.env` contains only the public URL:
 
-All Assignment 4 work is on `hw-4`, branched from the completed `hw-3`. `main` and `hw-3` retain their earlier commits.
+```dotenv
+VITE_API_URL=http://127.0.0.1:3001
+```
 
-| Requirement                             | Implementation                                                                                                                           |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Add pages using `react-router-dom`      | `BrowserRouter` in `src/main.jsx`, route definitions in `src/App.jsx`, and `Link` / `NavLink` for navigation                             |
-| Fetch all users and display their cards | `getAllUsers()` in `src/api/users.js`; state and mount effect in `src/hooks/useStudents.js`; cards mapped in `src/pages/BrowsePages.jsx` |
-| Store the API response in React state   | The `users` state is populated when the request completes                                                                                |
-| Avoid fetching on every render          | The directory effect runs on mount or explicit Retry; filtering and saving use the loaded array                                          |
-| Additional: retrieve individual users   | `/students/:id` reads `useParams()` and calls `getUserByID()`                                                                            |
-| Additional: loading and failure states  | Loading indicator, empty states, HTTP/network/malformed-response errors, timeout and Retry                                               |
-| Additional: more pages                  | Discover, Quests, Saved, Student profile, and My profile                                                                                 |
+Vite reads browser configuration with `import.meta.env`, rather than Node's `process.env`. **Never store database passwords or private keys in a `VITE_` variable**, because those values are exposed to the browser. Database credentials belong only in the backend's ignored `.env`, accessed through `process.env`. Both repositories commit `.env.example` placeholders and ignore actual `.env` files.
 
-### Routes and features
+## Features
 
-| URL                  | Behavior                                                                                        |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `/`                  | Live student directory; search name/major/bio, filter by major and graduation year, save people |
-| `/quests`            | Local campus activity ideas, independent from the users API                                     |
-| `/saved`             | Saved API profiles with search and filters                                                      |
-| `/saved?view=quests` | Saved activity ideas                                                                            |
-| `/students/:id`      | Fetch one profile; save/unsave and open an email draft                                          |
-| `/my-profile`        | Edit and save a personal profile draft on this device                                           |
-| Any unknown path     | Friendly page-not-found view                                                                    |
+| Route                | Behavior                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `/`                  | Retrieve users from our own `GET /users`; search name/major/bio and filter by major or graduation year |
+| `/students/:id`      | Retrieve one PostgreSQL profile; save it, open an email draft, edit, or delete after confirmation      |
+| `/my-profile`        | Create a real database profile, or edit the last profile created/edited in this browser                |
+| `/my-profile?new=1`  | Create another profile                                                                                 |
+| `/students/:id/edit` | Load and update a profile through `PUT /users/:id`                                                     |
+| `/saved`             | Saved profiles from the local database                                                                 |
+| `/quests`            | Local activity ideas to help start a plan                                                              |
+| `/saved?view=quests` | Saved activity ideas                                                                                   |
 
-Search filters are stored in query parameters, so refresh and shared URLs keep the same filters. Saved people, saved ideas, and the personal draft use separate localStorage keys, with validation and an in-memory fallback if storage is unavailable. Navigation uses real URLs and supports browser Back/Forward. Labels, visible keyboard focus, a skip link, status messages, and reduced-motion styles support accessible use.
+Profile creation uses POST; editing uses PUT; deletion uses DELETE and removes the profile from saved state too. Required fields, duplicate emails, network failures, and missing profiles have visible feedback. Search filters survive refresh through URL parameters. People/quest saves use separate browser storage keys. Assignment 4 saves and drafts are preserved under their older keys and are not confused with IDs from the new local database.
 
-### The workshop API
+This is the local CRUD assignment. The remembered profile ID is a convenience, not authentication, and the local directory permits editing/deleting its profiles. Sign-in, access controls, and public deployment are not included. Email links open a composer and do not send automatically; seeded contact addresses are fictional examples.
 
-Base URL: https://disc-assignment-5-users-api-aq7m.onrender.com
+## Checks
 
-- `GET /api/users` → `getAllUsers({ signal })`
-- `GET /api/users/:id` → `getUserByID(id, { signal })`
+```sh
+npm run build
+npm run lint
+npm test
+```
 
-The app reads the actual `firstName`, `lastName`, `bio`, `major`, `graduationYear`, and `email` fields. Numeric graduation years are normalized to strings for filtering. It uses initials avatars and does not assign made-up interests, availability, or quests to API users.
+Playwright tests require Google Chrome. The regular browser suite mocks only the **local** API and covers filtering, URL persistence, saved items, detail requests, request failures, malformed responses, 404s, CRUD forms, duplicate-email recovery, delete confirmation, storage failures, keyboard access, and mobile layout.
 
-The Render service can take up to five minutes to wake up, as described in the assignment. Requests allow 310 seconds, show a loading explanation, and can be retried after failure. Effects cancel abandoned requests to prevent stale results from replacing the current page.
+The opt-in real-database browser test requires the backend and database to be running:
 
-This assignment implements the required read operations plus individual profiles. The optional shared-database create/update/delete operations and authentication are not implemented. **My profile is explicitly a local draft**, not an account or a published API profile. “Say hello by email” opens your email composer; it does not send a message automatically. Workshop contact addresses may be sample data.
+```sh
+RUN_LIVE_API=1 npm test -- tests/live-api.spec.js
+```
 
-### Reading the code
+It creates a uniquely named test profile through the UI, checks persistence after refresh, edits it, and deletes only that test profile. API integration tests live in the backend repository and use an isolated temporary PostgreSQL schema.
 
-1. `src/main.jsx` wraps the app in `BrowserRouter`.
-2. `src/App.jsx` owns shared saved state and matches the URL to a page.
-3. `src/hooks/useStudents.js` requests the directory once and stores loading, error, and user state.
-4. `src/api/users.js` makes `fetch` requests, checks responses, and normalizes records.
-5. `src/pages/` renders the directory, profile details, saved items, and local draft.
-6. `src/components/Shared.jsx` contains the reusable navigation, cards, avatars, and feedback states.
+## Code map
 
-For example: selecting a student follows a `Link` to `/students/2`; React Router supplies `2` through `useParams`; the profile effect calls `getUserByID('2')`; the returned record updates state and renders the profile.
+- `src/main.jsx`: `BrowserRouter`.
+- `src/App.jsx`: routes, shared saves, remembered profile ID, and refresh after mutations.
+- `src/api/users.js`: `fetch` helpers for our `/users` endpoints; maps PostgreSQL snake_case fields to React camelCase.
+- `src/hooks/useStudents.js`: fetched users in state, mount effect, cancellation, and explicit refresh.
+- `src/pages/BrowsePages.jsx`: directory, filters, saved items, and quests.
+- `src/pages/ProfilePages.jsx`: individual profile and delete confirmation.
+- `src/pages/ProfileEditor.jsx`: create and edit forms connected to the API.
+- `src/components/Shared.jsx`: navigation, cards, avatars, and status messages.
 
-### Verification and submission
+For example: creating a profile sends snake_case JSON to `POST /users`; Express validates it and inserts a PostgreSQL row; the returned profile refreshes the directory and opens `/students/:id`.
 
-Browser tests cover filtering without refetch loops, URL persistence, saved items across refreshes, individual profile requests, browser history, failed-request recovery, loading/empty/malformed responses, 404 pages, local drafts, unavailable storage, keyboard use, and mobile overflow.
+## Branches and submission
 
-Submit the `hw-4` pull request according to your course's submission form. The PR compares `hw-4` against `hw-3`, so reviewers see Assignment 4 changes separately. Keep it open for review.
+Assignment 4 was merged into `main` before branching `hw-5`. Frontend Assignment 5 work is on `hw-5`; backend Assignment 5 work is in the separate API repository's `hw-5`, with no code files on its `main`. Earlier assignments remain available on `hw-3` and `hw-4`.
 
-### Hosting later
-
-`BrowserRouter` needs the host to serve `index.html` for direct visits to routes such as `/students/2`. Vite's local server already supports this. When deploying to a static host, configure its SPA history fallback. No API secret or `.env` file is required for this workshop service.
+For later static hosting, configure an SPA fallback to `index.html` so direct visits to `/students/:id` work. The API URL can then be changed through `VITE_API_URL`; no database credentials belong in the browser build.

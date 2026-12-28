@@ -4,39 +4,37 @@ import { expect, test } from "@playwright/test";
 const users = [
   {
     id: 101,
-    firstName: "Maya",
-    lastName: "Chen",
+    first_name: "Maya",
+    last_name: "Chen",
     major: "Computer Science",
-    graduationYear: 2028,
+    graduation_year: 2028,
     bio: "Coffee walks after class.",
     email: "maya@example.com",
   },
   {
     id: 202,
-    firstName: "Jordan",
-    lastName: "Brooks",
+    first_name: "Jordan",
+    last_name: "Brooks",
     major: "Design",
-    graduationYear: "2027",
+    graduation_year: "2027",
     bio: "Board games and drawing.",
     email: "jordan@example.com",
   },
   {
     id: 303,
-    firstName: "Alexandria",
-    lastName: "Montgomery-Ramirez",
+    first_name: "Alexandria",
+    last_name: "Montgomery-Ramirez",
     major: "Mechanical Engineering",
-    graduationYear: 2028,
+    graduation_year: 2028,
     bio: "",
     email: "",
   },
 ];
-const api = "https://disc-assignment-5-users-api-aq7m.onrender.com";
+const api = "http://127.0.0.1:3001";
 
 async function mockUsers(page) {
-  await page.route(`${api}/api/users`, (route) =>
-    route.fulfill({ json: users }),
-  );
-  await page.route(`${api}/api/users/*`, (route) => {
+  await page.route(`${api}/users`, (route) => route.fulfill({ json: users }));
+  await page.route(`${api}/users/*`, (route) => {
     const id = Number(route.request().url().split("/").at(-1));
     const user = users.find((person) => person.id === id);
     return route.fulfill(
@@ -51,7 +49,7 @@ test("loads API users, filters real fields, and keeps the directory request out 
   await mockUsers(page);
   let directoryRequests = 0;
   page.on("request", (request) => {
-    if (request.url() === `${api}/api/users`) directoryRequests++;
+    if (request.url() === `${api}/users`) directoryRequests++;
   });
   await page.goto("/");
   await expect(page.locator(".person-card")).toHaveCount(3);
@@ -110,7 +108,7 @@ test("opens the ID route, loads the individual user, and supports history and em
   await mockUsers(page);
   let detailRequests = 0;
   page.on("request", (request) => {
-    if (request.url() === `${api}/api/users/101`) detailRequests++;
+    if (request.url() === `${api}/users/101`) detailRequests++;
   });
   await page.goto("/");
   await page
@@ -143,7 +141,7 @@ test("handles a failed directory request and retries successfully", async ({
   page,
 }) => {
   let fail = true;
-  await page.route(`${api}/api/users`, (route) =>
+  await page.route(`${api}/users`, (route) =>
     route.fulfill(fail ? { status: 503, json: {} } : { json: users }),
   );
   await page.goto("/");
@@ -157,7 +155,7 @@ test("shows loading, empty data, malformed data, and connection errors honestly"
   page,
 }) => {
   let mode = "loading";
-  await page.route(`${api}/api/users`, async (route) => {
+  await page.route(`${api}/users`, async (route) => {
     if (mode === "loading") return; // Intentionally leave the initial request pending.
     if (mode === "network") return route.abort("failed");
     return route.fulfill({
@@ -225,11 +223,34 @@ test("keeps quest saves separate from saved students", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("saves a personal draft without changing the shared users database", async ({
+test("creates, edits, and deletes a profile through the local users API", async ({
   page,
 }) => {
   await mockUsers(page);
+  let created;
+  let failCreate = true;
   const writes = [];
+  await page.route(`${api}/users`, (route) => {
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: created ? [...users, created] : users });
+    if (failCreate)
+      return route.fulfill({
+        status: 409,
+        json: { error: "This email address already has a profile." },
+      });
+    created = { id: 404, ...route.request().postDataJSON() };
+    return route.fulfill({ status: 201, json: created });
+  });
+  await page.route(`${api}/users/404`, (route) => {
+    const method = route.request().method();
+    if (method === "PUT")
+      created = { ...created, ...route.request().postDataJSON() };
+    if (method === "DELETE") {
+      created = null;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: created });
+  });
   page.on("request", (request) => {
     if (request.url().startsWith(api) && request.method() !== "GET")
       writes.push(request.method());
@@ -246,13 +267,61 @@ test("saves a personal draft without changing the shared users database", async 
   await page
     .getByLabel("Bio", { exact: true })
     .fill("Looking for a board game buddy.");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("draft is saved");
-  await page.reload();
+  await page.getByLabel("Contact email").fill("alex@example.com");
+  await page
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("already has a profile");
   await expect(page.getByLabel("First name", { exact: true })).toHaveValue(
     "Alex",
   );
-  expect(writes).toEqual([]);
+  failCreate = false;
+  await page
+    .getByRole("button", { name: "Create profile", exact: true })
+    .click();
+  await expect(page).toHaveURL("/students/404");
+  await expect(
+    page.getByRole("heading", { name: "Alex Morgan", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Alex Morgan", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "My profile", exact: true }).click();
+  await expect(page.getByLabel("First name", { exact: true })).toHaveValue(
+    "Alex",
+  );
+  await page
+    .getByLabel("Bio", { exact: true })
+    .fill("Updated campus introduction.");
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.locator(".profile-bio")).toHaveText(
+    "Updated campus introduction.",
+  );
+  await page
+    .getByRole("button", { name: "Save Alex Morgan", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Delete profile", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Keep profile", exact: true }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page
+    .getByRole("button", { name: "Delete profile", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Confirm delete", exact: true })
+    .click();
+  await expect(page).toHaveURL("/");
+  await expect(
+    page.getByRole("link", { name: "Saved 0", exact: true }),
+  ).toBeVisible();
+  expect(writes.filter((method) => method !== "OPTIONS")).toEqual([
+    "POST",
+    "POST",
+    "PUT",
+    "DELETE",
+  ]);
 });
 
 test("ignores corrupt browser storage and tolerates storage being disabled", async ({
@@ -260,7 +329,7 @@ test("ignores corrupt browser storage and tolerates storage being disabled", asy
 }) => {
   await mockUsers(page);
   await page.addInitScript(() => {
-    localStorage.setItem("sidequest-saved-people-v2", "{broken");
+    localStorage.setItem("sidequest-local-saved-people-v1", "{broken");
     localStorage.setItem("sidequest-saved-quests-v1", '{"not":"an array"}');
     Storage.prototype.setItem = () => {
       throw new DOMException("Storage unavailable");

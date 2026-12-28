@@ -1,21 +1,23 @@
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { getUserByID } from "../api/users";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { deleteUser, getUserByID } from "../api/users";
 import {
   Avatar,
   EmptyState,
   ErrorState,
   LoadingState,
-  PageHeading,
   SaveButton,
 } from "../components/Shared";
-import useStoredState from "../hooks/useStoredState";
 
-function StudentProfile({ id, savedIds, onToggleSave }) {
+function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
   const [person, setPerson] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteDialog = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,13 +34,27 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
     return () => controller.abort();
   }, [id, attempt]);
 
-  const canEmail = person && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email);
   function retry() {
     setLoading(true);
     setError(null);
     setAttempt((value) => value + 1);
   }
+  async function confirmDelete() {
+    if (deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteUser(person.id);
+      onDeleted(person.id);
+      deleteDialog.current?.close();
+      navigate("/", { replace: true });
+    } catch (failure) {
+      setDeleteError(failure.message);
+      setDeleting(false);
+    }
+  }
 
+  const canEmail = person && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(person.email);
   return (
     <div className="content-section top-section">
       <Link className="back-link" to="/">
@@ -129,6 +145,60 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
               </p>
             </section>
           </div>
+          <div className="profile-management">
+            <Link className="secondary-button" to={`/students/${id}/edit`}>
+              Edit profile
+            </Link>
+            <button
+              type="button"
+              className="danger-button"
+              onClick={() => {
+                setDeleteError("");
+                deleteDialog.current.showModal();
+              }}
+            >
+              Delete profile
+            </button>
+          </div>
+          <dialog
+            className="delete-dialog"
+            ref={deleteDialog}
+            aria-labelledby="delete-title"
+            aria-describedby="delete-description"
+            onCancel={(event) => {
+              if (deleting) event.preventDefault();
+            }}
+          >
+            <h2 id="delete-title">Delete {person.name}’s profile?</h2>
+            <p id="delete-description">
+              This removes the profile from your SideQuest directory. It cannot
+              be undone.
+            </p>
+            {deleteError && (
+              <p className="form-error" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                autoFocus
+                disabled={deleting}
+                onClick={() => deleteDialog.current.close()}
+              >
+                Keep profile
+              </button>
+              <button
+                type="button"
+                className="danger-button"
+                disabled={deleting}
+                onClick={confirmDelete}
+              >
+                {deleting ? "Deleting…" : "Confirm delete"}
+              </button>
+            </div>
+          </dialog>
         </>
       )}
     </div>
@@ -137,170 +207,5 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
 
 export function StudentProfilePage(props) {
   const { id } = useParams();
-  // Remount on a new ID so a previous student's details never flash on this route.
   return <StudentProfile key={id} id={id} {...props} />;
-}
-
-const emptyDraft = {
-  firstName: "",
-  lastName: "",
-  major: "",
-  graduationYear: "",
-  bio: "",
-  email: "",
-};
-const isProfileDraft = (value) =>
-  value &&
-  typeof value === "object" &&
-  Object.keys(emptyDraft).every((key) => typeof value[key] === "string");
-
-export function MyProfilePage() {
-  const [savedDraft, setSavedDraft] = useStoredState(
-    "sidequest-profile-draft-v1",
-    emptyDraft,
-    isProfileDraft,
-  );
-  const [form, setForm] = useState(savedDraft);
-  const [message, setMessage] = useState("");
-  const name =
-    [form.firstName, form.lastName].filter(Boolean).join(" ") ||
-    "Your name here";
-  function update(event) {
-    setMessage("");
-    setForm((current) => ({
-      ...current,
-      [event.target.name]: event.target.value,
-    }));
-  }
-  function saveDraft(event) {
-    event.preventDefault();
-    setSavedDraft(
-      Object.fromEntries(
-        Object.entries(form).map(([key, value]) => [key, value.trim()]),
-      ),
-    );
-    setMessage("Your profile draft is saved in this browser.");
-  }
-
-  return (
-    <div className="content-section top-section">
-      <PageHeading eyebrow="YOUR CAMPUS INTRODUCTION" title="My profile">
-        A little about you goes a long way.
-      </PageHeading>
-      <div className="draft-notice">
-        <strong>Your personal draft</strong>
-        <p>
-          Saved on this device. Your draft is not published to the student
-          directory.
-        </p>
-      </div>
-      <section className="profile-banner">
-        <Avatar name={name} large />
-        <div className="profile-identity">
-          <p className="eyebrow">PREVIEW</p>
-          <h2>{name}</h2>
-          <p>
-            {form.major || "Your major"}
-            {form.graduationYear ? ` · Class of ${form.graduationYear}` : ""}
-          </p>
-        </div>
-      </section>
-      <form className="profile-form" onSubmit={saveDraft}>
-        <div>
-          <h2>The basics</h2>
-          <div className="field-pair">
-            <label>
-              First name
-              <input
-                name="firstName"
-                autoComplete="given-name"
-                required
-                maxLength={60}
-                value={form.firstName}
-                onChange={update}
-              />
-            </label>
-            <label>
-              Last name
-              <input
-                name="lastName"
-                autoComplete="family-name"
-                required
-                maxLength={60}
-                value={form.lastName}
-                onChange={update}
-              />
-            </label>
-          </div>
-          <label>
-            Major
-            <input
-              name="major"
-              maxLength={120}
-              value={form.major}
-              onChange={update}
-              placeholder="A subject you’re exploring"
-            />
-          </label>
-          <label>
-            Graduation year
-            <input
-              type="number"
-              min="1900"
-              max="2100"
-              name="graduationYear"
-              value={form.graduationYear}
-              onChange={update}
-              placeholder="e.g. 2029"
-            />
-          </label>
-        </div>
-        <div>
-          <h2>A reason to say hello</h2>
-          <label>
-            Bio
-            <textarea
-              name="bio"
-              rows={5}
-              maxLength={500}
-              value={form.bio}
-              onChange={update}
-              placeholder="What’s a small plan you’d like company for?"
-            />
-          </label>
-          <label>
-            Contact email
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              maxLength={254}
-              value={form.email}
-              onChange={update}
-              placeholder="you@u.northwestern.edu"
-            />
-          </label>
-          <p className="small-note">
-            Your contact details stay in this local draft.
-          </p>
-        </div>
-        <div className="form-actions">
-          <p role="status">{message}</p>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              setForm(savedDraft);
-              setMessage("Reverted to your last saved draft.");
-            }}
-          >
-            Reset changes
-          </button>
-          <button type="submit" className="primary-button">
-            Save draft
-          </button>
-        </div>
-      </form>
-    </div>
-  );
 }
