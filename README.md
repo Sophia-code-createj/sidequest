@@ -70,6 +70,8 @@ RUN_LIVE_API=1 npm test -- tests/live-api.spec.js
 
 It creates a uniquely named test profile through the UI, checks persistence after refresh, edits it, and deletes only that test profile. API integration tests live in the backend repository and use an isolated temporary PostgreSQL schema.
 
+Verified locally: production build and lint pass, all 10 regular browser tests pass, the opt-in real-PostgreSQL browser test passes, and the backend's 8 test checks pass. The local directory contains four seeded profiles after test cleanup.
+
 ## Code map
 
 - `src/main.jsx`: `BrowserRouter`.
