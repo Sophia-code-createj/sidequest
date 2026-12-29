@@ -2,7 +2,7 @@
 
 A purple and cream campus connection app with shared Supabase authentication, profiles, saved people, and campus plans.
 
-**Status: [SideQuest is live on Firebase Hosting](https://disc-project-5183a.web.app), using the [live Render backend](https://sidequest-users-api.onrender.com/health).** Both releases succeeded on December 29, 2026. Public routing and API authorization/CORS checks passed; signed-in production verification is waiting for the owner to log in. Work is on hw-7, based on hw-6.
+**Status: Assignment 7's core requirements are implemented and verified on the live [Firebase frontend](https://disc-project-5183a.web.app) and [Render backend](https://sidequest-users-api.onrender.com/health).** Both releases succeeded on December 29, 2026. Authenticated data loading, saved people, session restoration, sign-out, protected routes, and production CORS passed live checks. Work is on hw-7, based on hw-6.
 
 ## Shared authentication
 
@@ -52,4 +52,8 @@ The real Firebase Hosting emulator also passed four direct SPA route checks and 
 
 The live Render health check passed, both exact Firebase CORS preflights returned 204, anonymous profile access returned 401, and a different origin returned 403. On Firebase, /, /saved, /my-profile, /students/5, and /login returned 200 with the exact deployed SPA index. The JavaScript asset returned 200 with the correct MIME type, matched the local release, and included the real Render API URL. The production guest correctly reached the sign-in page and saw Sign in/Sign up navigation.
 
-The Firebase → Render → Supabase signed-in flow, session restoration, and sign-out still need final verification after the owner logs into the new production origin. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7's authenticated production flow.
+The owner signed into the production origin, and the Firebase → Render → Supabase flow loaded five joined student profiles. Chrome's Network panel confirmed 200 responses from the real /users/profiles and /users/me endpoints. Searching Maya returned one result, her detail page loaded, and saving her showed one person on Saved. Reloading Saved preserved both the session and the bookmark. My profile loaded the existing owned profile, and Campus plans displayed the existing post with its author. The temporary bookmark was removed to restore the original zero saved people.
+
+Sign-out returned to the login page, removed protected content, and restored Sign in/Sign up navigation. Opening /my-profile directly while signed out redirected to /login?next=%2Fmy-profile. These production checks supplement the automated and Assignment 6 validation; no profile or post data was changed during this final pass.
+
+Render's free service can sleep when idle, so an initial API request may be slow and require the page's retry action.

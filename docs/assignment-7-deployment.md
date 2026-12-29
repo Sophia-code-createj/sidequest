@@ -12,7 +12,10 @@ The code is on hw-7 in both repositories. Render and Firebase Hosting are live.
 - Firebase CLI login succeeded after restarting the failed OAuth flow with a new session. No authorization codes or account tokens were added to either repository.
 - Live Firebase checks passed: /, /saved, /my-profile, /students/5, and /login each returned 200 with the exact SPA index. The deployed JavaScript returned 200 with a JavaScript content type, matched the local build, and included the real Render API URL.
 - In Chrome, opening the protected home page as a guest redirected to /login?next=%2F and displayed the sign-in form, Sign in/Sign up links, shared navigation, and footer. No application console errors were observed.
-- Remaining: the owner must sign into the new production origin before authenticated directory/profile queries, saved people, session restoration, and sign-out can be verified. The following sections also serve as the repeatable deployment guide.
+- Authenticated production verification passed after the owner signed in: five joined profiles loaded, searching Maya returned one result, her detail page opened, and My profile loaded the existing owned profile. Network requests to the actual Render /users/profiles and /users/me endpoints returned 200.
+- Saving Maya updated Saved to one person. Reloading /saved preserved the session and bookmark. Campus plans loaded the existing post with its author. The temporary bookmark was then removed, restoring the original zero saved people; existing profile/post data was preserved.
+- Sign-out removed protected content and restored guest navigation. Directly opening /my-profile while signed out redirected to /login?next=%2Fmy-profile. The browser was left signed out after this verification.
+- Assignment 7's core implementation, deployment, and live verification are complete. The following sections serve as the repeatable deployment guide. The Free Render instance may take time to wake after inactivity; the UI offers retry on request failure.
 
 ## 1. Create the hosting accounts
 
