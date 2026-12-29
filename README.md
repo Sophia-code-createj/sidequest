@@ -2,7 +2,7 @@
 
 A purple and cream campus connection app with profiles, saved people, small activity ideas, Supabase sign-in, and a campus plans feed.
 
-**Status: the core hosted Assignment 6 flow is verified.** A real Supabase sign-in loads the four hosted profiles and their joined biographies through the protected API. Live own-profile/post writes, redirect settings, and submission screenshots remain pending. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
+**Status: Assignment 6 is implemented and the main hosted flows are verified.** Real Supabase sign-in, joined profile browsing, profile creation/editing, and a campus post with its author work. Auth redirect review and submission screenshots remain pending. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
 
 Assignment 6 is on `hw-6`, branched from `hw-5`. The earlier PostgreSQL CRUD implementation remains available on `hw-5`.
 
@@ -57,7 +57,7 @@ npm test
 
 All 10 Playwright browser tests passed locally. They cover login redirects, session headers, joined fields, filters/saves, private profile editing, blocked cross-account controls, posts, sign-out, failed-request recovery, signup confirmation, and mobile overflow. They use an isolated Vite server on port 5174 with explicit local Auth/API HTTP fixtures; they do not access a hosted project.
 
-The backend passed 8 HTTP/SDK checks and 7 real local PostgreSQL migration/RLS/privacy checks. Live public checks confirm Supabase email signup is enabled, email confirmation is required, and anonymous directory reads are denied. The real signed-in browser has separately loaded the hosted joined directory. **Live own-profile/post writes and the dedicated automated cloud verification command remain pending.** Run the backend's `npm run test:supabase` with a dedicated confirmed test account in its ignored `.env`; the user's browser session does not expose or supply a test password.
+The backend passed 8 HTTP/SDK checks and 7 real local PostgreSQL migration/RLS/privacy checks. Real browser checks separately verified the hosted directory, creating and reopening the SideQuest Demo profile, editing its biography, and publishing a demonstration campus post with its joined author. Anonymous and invalid-session requests are denied. Destructive delete/admin/private-column cases were tested locally; the dedicated automated cloud command has not been run with a test account. Run the backend's `npm run test:supabase` with a dedicated confirmed account in its ignored `.env` when needed.
 
 ## Code map
 
@@ -72,4 +72,4 @@ The backend passed 8 HTTP/SDK checks and 7 real local PostgreSQL migration/RLS/p
 
 When deploying later, configure an SPA history fallback, set the API URL, and add the deployed login URL to Supabase's redirect allowlist. Restart/rebuild after changing Vite environment values.
 
-The Assignment 6 submission PR targets `main`. Keep it as a draft until the project connection, hosted Auth checks and required Supabase table screenshots are complete.
+The Assignment 6 submission PR targets `main`. The hosted connection and main application flows are verified; keep it as a draft until Auth redirect review and the required Supabase schema screenshots are complete. The backend repository contains the remaining submission checklist.
