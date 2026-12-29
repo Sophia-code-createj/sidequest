@@ -2,7 +2,7 @@
 
 A purple and cream campus connection app with profiles, saved people, small activity ideas, Supabase sign-in, and a campus plans feed.
 
-**Status: the code and local tests are ready, but no real Supabase project is connected yet.** The normal app shows a setup message until its Supabase URL and publishable key are configured. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
+**Status: the hosted Supabase project and local API are connected, and the real sign-in page is running.** The database has the three tables and four fictional example profiles. A real application signup/login and authenticated directory/posts flow still need verification. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
 
 Assignment 6 is on `hw-6`, branched from `hw-5`. The earlier PostgreSQL CRUD implementation remains available on `hw-5`.
 
@@ -57,7 +57,7 @@ npm test
 
 All 10 Playwright browser tests passed locally. They cover login redirects, session headers, joined fields, filters/saves, private profile editing, blocked cross-account controls, posts, sign-out, failed-request recovery, signup confirmation, and mobile overflow. They use an isolated Vite server on port 5174 with explicit local Auth/API HTTP fixtures; they do not access a hosted project.
 
-The backend passed 8 HTTP/SDK checks and 6 real local PostgreSQL migration/RLS/privacy checks. **Live Supabase signup, email confirmation, hosted joins, and authorization remain blocked on project connection.** After connection, run the backend's `npm run test:supabase` with a dedicated confirmed test account configured in its ignored `.env`.
+The backend passed 8 HTTP/SDK checks and 7 real local PostgreSQL migration/RLS/privacy checks. Live public checks confirm Supabase email signup is enabled, email confirmation is required, and anonymous directory reads are denied. **Live application signup, email confirmation, authenticated joins, and posts still require a confirmed test account.** Run the backend's `npm run test:supabase` after configuring that account in its ignored `.env`.
 
 ## Code map
 

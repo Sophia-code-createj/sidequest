@@ -28,17 +28,15 @@ function RouteEffects() {
   const { pathname } = useLocation();
   useEffect(() => {
     const page =
-      pathname === "/"
-        ? "Discover"
-        : pathname === "/saved"
-          ? "Saved"
-          : pathname === "/my-profile"
-            ? "My profile"
-            : pathname === "/quests"
-              ? "Quests"
-              : pathname.startsWith("/students/")
-                ? "Student profile"
-                : "Page not found";
+      {
+        "/": "Discover",
+        "/login": "Sign in",
+        "/posts": "Campus plans",
+        "/saved": "Saved",
+        "/my-profile": "My profile",
+        "/quests": "Quests",
+      }[pathname] ||
+      (pathname.startsWith("/students/") ? "Student profile" : "Page not found");
     document.title = `${page} · SideQuest`;
     window.scrollTo(0, 0);
     document.querySelector("main")?.focus({ preventScroll: true });
