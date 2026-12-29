@@ -1,15 +1,18 @@
 # Assignment 7 deployment checklist
 
-The code is prepared on hw-7 in both repositories. Render is live; Firebase publication is waiting for CLI authorization.
+The code is on hw-7 in both repositories. Render and Firebase Hosting are live.
 
 ## Current deployment status — December 29, 2026
 
-- Firebase project: disc-project-5183a. Expected frontend: https://disc-project-5183a.web.app (not yet published).
+- Firebase project: disc-project-5183a. Published frontend: https://disc-project-5183a.web.app . The CLI reported Deploy complete and release complete.
 - Render API: https://sidequest-users-api.onrender.com . Render reports Deploy succeeded | Live for ce5abeb.
 - Live checks passed: health 200/configured:true; anonymous profiles 401; both exact Firebase preflights 204; a different origin 403.
 - The actual Render URL is in the ignored .env.production; npm run build:production passed. .firebaserc selects the existing Firebase project and remains ignored.
 - Supabase Site URL and both Firebase /login redirects were saved, alongside localhost/127.0.0.1 port-5173 login redirects.
-- Remaining: authorize Firebase CLI, publish Hosting, and verify an authenticated live session across the frontend and backend. The following sections also serve as the repeatable deployment guide.
+- Firebase CLI login succeeded after restarting the failed OAuth flow with a new session. No authorization codes or account tokens were added to either repository.
+- Live Firebase checks passed: /, /saved, /my-profile, /students/5, and /login each returned 200 with the exact SPA index. The deployed JavaScript returned 200 with a JavaScript content type, matched the local build, and included the real Render API URL.
+- In Chrome, opening the protected home page as a guest redirected to /login?next=%2F and displayed the sign-in form, Sign in/Sign up links, shared navigation, and footer. No application console errors were observed.
+- Remaining: the owner must sign into the new production origin before authenticated directory/profile queries, saved people, session restoration, and sign-out can be verified. The following sections also serve as the repeatable deployment guide.
 
 ## 1. Create the hosting accounts
 

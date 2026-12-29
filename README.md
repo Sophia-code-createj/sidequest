@@ -2,7 +2,7 @@
 
 A purple and cream campus connection app with shared Supabase authentication, profiles, saved people, and campus plans.
 
-**Status: the [Render backend is live](https://sidequest-users-api.onrender.com/health), and the frontend production build is ready for Firebase project disc-project-5183a.** Firebase CLI authorization and frontend publication remain pending. Work is on hw-7, based on hw-6.
+**Status: [SideQuest is live on Firebase Hosting](https://disc-project-5183a.web.app), using the [live Render backend](https://sidequest-users-api.onrender.com/health).** Both releases succeeded on December 29, 2026. Public routing and API authorization/CORS checks passed; signed-in production verification is waiting for the owner to log in. Work is on hw-7, based on hw-6.
 
 ## Shared authentication
 
@@ -27,7 +27,7 @@ The ignored .env contains the existing local API and Supabase public configurati
 
 firebase.json publishes only dist and rewrites client routes to index.html, so reloading /saved, /my-profile or /students/5 works on Hosting. This is Firebase Hosting for a static Vite app; Firebase App Hosting and a second authentication system are not needed. [Firebase Hosting configuration](https://firebase.google.com/docs/hosting/full-config).
 
-Create a local ignored .env.production from .env.production.example once the actual Render URL exists. It must contain the live HTTPS API URL, Supabase project URL, and publishable key. Vite reads import.meta.env; never put private service keys or database passwords in VITE_ values.
+The local ignored .env.production contains the live HTTPS Render API URL, Supabase project URL, and publishable key. On another machine, create this file from .env.production.example. Vite reads import.meta.env; never put private service keys or database passwords in VITE_ values.
 
 ```sh
 npm run build:production
@@ -50,4 +50,6 @@ Browser fixtures cover shared login/signup, guest/member navigation, protected p
 
 The real Firebase Hosting emulator also passed four direct SPA route checks and the built JavaScript asset check. It runs locally with a demo project on port 5008 and does not deploy anything.
 
-The live Render health check passed, both exact Firebase CORS preflights returned 204, anonymous profile access returned 401, and a different origin returned 403. The Firebase → Render → Supabase signed-in flow must still be verified after Firebase publication. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7 deployment.
+The live Render health check passed, both exact Firebase CORS preflights returned 204, anonymous profile access returned 401, and a different origin returned 403. On Firebase, /, /saved, /my-profile, /students/5, and /login returned 200 with the exact deployed SPA index. The JavaScript asset returned 200 with the correct MIME type, matched the local release, and included the real Render API URL. The production guest correctly reached the sign-in page and saw Sign in/Sign up navigation.
+
+The Firebase → Render → Supabase signed-in flow, session restoration, and sign-out still need final verification after the owner logs into the new production origin. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7's authenticated production flow.
