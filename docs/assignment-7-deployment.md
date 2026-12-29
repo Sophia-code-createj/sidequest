@@ -1,6 +1,15 @@
 # Assignment 7 deployment checklist
 
-The code is prepared on hw-7 in both repositories. Account creation/authorization and actual hosting are still pending.
+The code is prepared on hw-7 in both repositories. Render is live; Firebase publication is waiting for CLI authorization.
+
+## Current deployment status — December 29, 2026
+
+- Firebase project: disc-project-5183a. Expected frontend: https://disc-project-5183a.web.app (not yet published).
+- Render API: https://sidequest-users-api.onrender.com . Render reports Deploy succeeded | Live for ce5abeb.
+- Live checks passed: health 200/configured:true; anonymous profiles 401; both exact Firebase preflights 204; a different origin 403.
+- The actual Render URL is in the ignored .env.production; npm run build:production passed. .firebaserc selects the existing Firebase project and remains ignored.
+- Supabase Site URL and both Firebase /login redirects were saved, alongside localhost/127.0.0.1 port-5173 login redirects.
+- Remaining: authorize Firebase CLI, publish Hosting, and verify an authenticated live session across the frontend and backend. The following sections also serve as the repeatable deployment guide.
 
 ## 1. Create the hosting accounts
 

@@ -2,7 +2,7 @@
 
 A purple and cream campus connection app with shared Supabase authentication, profiles, saved people, and campus plans.
 
-**Status: code and Firebase Hosting configuration are ready. Publishing is blocked on creating/authorizing the Firebase and Render accounts. No live deployment URL is available yet.** Work is on hw-7, based on hw-6.
+**Status: the [Render backend is live](https://sidequest-users-api.onrender.com/health), and the frontend production build is ready for Firebase project disc-project-5183a.** Firebase CLI authorization and frontend publication remain pending. Work is on hw-7, based on hw-6.
 
 ## Shared authentication
 
@@ -31,7 +31,7 @@ Create a local ignored .env.production from .env.production.example once the act
 
 ```sh
 npm run build:production
-npm run deploy:hosting -- --project YOUR_FIREBASE_PROJECT_ID
+npm run deploy:hosting -- --project disc-project-5183a
 ```
 
 The production build check rejects localhost API URLs, placeholder values, and a secret key in the publishable-key field. It prints configuration errors without displaying credential values. The normal npm run build remains available for local checks.
@@ -50,4 +50,4 @@ Browser fixtures cover shared login/signup, guest/member navigation, protected p
 
 The real Firebase Hosting emulator also passed four direct SPA route checks and the built JavaScript asset check. It runs locally with a demo project on port 5008 and does not deploy anything.
 
-The live Firebase → Render → Supabase flow must still be verified after the hosting accounts are connected. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7 deployment.
+The live Render health check passed, both exact Firebase CORS preflights returned 204, anonymous profile access returned 401, and a different origin returned 403. The Firebase → Render → Supabase signed-in flow must still be verified after Firebase publication. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7 deployment.
