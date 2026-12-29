@@ -18,6 +18,7 @@ export function AuthProvider({ children }) {
       receivedEvent = true;
       if (active) {
         setSession(nextSession);
+        setError("");
         setLoading(false);
       }
     });
@@ -41,6 +42,23 @@ export function AuthProvider({ children }) {
       subscription.unsubscribe();
     };
   }, []);
+  async function login(email, password) {
+    const result = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (result.error) throw result.error;
+    return result;
+  }
+  async function signUp(email, password) {
+    const result = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/login` },
+    });
+    if (result.error) throw result.error;
+    return result;
+  }
   async function signOut() {
     const { error: failure } = await supabase.auth.signOut();
     if (failure) throw failure;
@@ -51,10 +69,13 @@ export function AuthProvider({ children }) {
       value={{
         session,
         user: session?.user || null,
+        isLoggedIn: Boolean(session?.user),
         loading,
         error,
         configured: Boolean(supabase),
         signOut,
+        login,
+        signUp,
       }}
     >
       {children}
@@ -72,7 +93,7 @@ export function RequireAuth({ children }) {
         <h1>Restoring your session…</h1>
       </div>
     );
-  if (!auth.user)
+  if (!auth.isLoggedIn)
     return (
       <Navigate
         to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}

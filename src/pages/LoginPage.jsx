@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { SetupRequired } from "../auth/AuthContext";
 import { useAuth } from "../auth/context";
-import { supabase } from "../lib/supabase";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -28,7 +27,7 @@ export default function LoginPage() {
         Restoring your session…
       </div>
     );
-  if (auth.user) return <Navigate to={next} replace />;
+  if (auth.isLoggedIn) return <Navigate to={next} replace />;
 
   async function submit(event) {
     event.preventDefault();
@@ -37,16 +36,8 @@ export default function LoginPage() {
     setMessage("");
     try {
       const result = signingUp
-        ? await supabase.auth.signUp({
-            email: email.trim(),
-            password,
-            options: { emailRedirectTo: `${window.location.origin}/login` },
-          })
-        : await supabase.auth.signInWithPassword({
-            email: email.trim(),
-            password,
-          });
-      if (result.error) throw result.error;
+        ? await auth.signUp(email, password)
+        : await auth.login(email, password);
       if (signingUp && !result.data.session) {
         setMessage(
           "Check your email to confirm your account, then return here to sign in.",

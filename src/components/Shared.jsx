@@ -4,7 +4,7 @@ import { useAuth } from "../auth/context";
 
 export function NavBar({ savedCount }) {
   const { pathname } = useLocation();
-  const { user, signOut } = useAuth();
+  const { isLoggedIn, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -34,12 +34,20 @@ export function NavBar({ savedCount }) {
       </nav>
       <div className="account-nav">
         <NavLink
-          to={user ? "/my-profile" : "/login"}
+          to={isLoggedIn ? "/my-profile" : "/login"}
           className="profile-button"
         >
-          {user ? "My profile" : "Sign in"}
+          {isLoggedIn ? "My profile" : "Sign in"}
         </NavLink>
-        {user && (
+        {!isLoggedIn && (
+          <Link
+            className="secondary-button signup-link"
+            to="/login?mode=signup"
+          >
+            Sign up
+          </Link>
+        )}
+        {isLoggedIn && (
           <button
             type="button"
             className="clear-button"

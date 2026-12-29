@@ -1,75 +1,53 @@
-# SideQuest — Assignment 6
+# SideQuest — Assignment 7
 
-A purple and cream campus connection app with profiles, saved people, small activity ideas, Supabase sign-in, and a campus plans feed.
+A purple and cream campus connection app with shared Supabase authentication, profiles, saved people, and campus plans.
 
-**Status: Assignment 6 is implemented and the main hosted flows are verified.** Real Supabase sign-in, joined profile browsing, profile creation/editing, and a campus post with its author work. Auth redirect review and submission screenshots remain pending. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
+**Status: code and Firebase Hosting configuration are ready. Publishing is blocked on creating/authorizing the Firebase and Render accounts. No live deployment URL is available yet.** Work is on hw-7, based on hw-6.
 
-Assignment 6 is on `hw-6`, branched from `hw-5`. The earlier PostgreSQL CRUD implementation remains available on `hw-5`.
+## Shared authentication
 
-## Setup
+AuthProvider wraps the application in src/main.jsx. It owns session state and exposes user, isLoggedIn, loading, login, signUp, and signOut through AuthContext. Navbar, login/signup, and RequireAuth consume useAuth() instead of receiving authentication props.
 
-Backend: [users-api, hw-6](https://github.com/Sophia-code-createj/users-api/tree/hw-6). Follow its [Supabase setup checklist](https://github.com/Sophia-code-createj/users-api/blob/hw-6/docs/assignment-6-setup.md) to create/select the project, apply the migration, and enable email/password Auth.
+Guests see Sign in and Sign up links. Signed-in students see My profile and Sign out. Protected routes redirect guests to /login while preserving a safe internal return path. The provider subscribes to real Supabase session events, so sign-out removes private application state.
 
-In this frontend's ignored `.env`:
+Server and database authorization still apply independently of the React UI.
 
-```dotenv
-VITE_API_URL=http://127.0.0.1:3001
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-```
-
-Fill the last two values with the project's URL and **publishable** key, then run:
+## Local development
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Start the backend in a separate terminal with `npm run dev`. Configure the Supabase Site URL and allowed redirects for `http://localhost:5173/login` and `http://127.0.0.1:5173/login`. Create an account, confirm the email if required, and sign in.
+The ignored .env contains the existing local API and Supabase public configuration. Start the backend from its hw-7 branch in a second terminal with npm run dev.
 
-Only public configuration belongs in `VITE_` variables. Never put database passwords or service-role/secret keys there. Vite reads these variables through `import.meta.env` and includes their values in the browser build. The backend also uses the publishable key plus the current user's token, preserving database policies.
+## Firebase Hosting
 
-## Features and routes
+[Follow the deployment checklist](docs/assignment-7-deployment.md).
 
-| Route | Behavior |
-| --- | --- |
-| `/login` | Supabase email/password sign-in |
-| `/login?mode=signup` | Signup and email-confirmation feedback |
-| `/` | Authenticated directory from `GET /users/profiles`, showing joined biography/interests; search and major/year filters |
-| `/saved` | Saved profiles, scoped to the signed-in account |
-| `/my-profile` | Create/edit the profile belonging to the actual Auth account |
-| `/students/:id` | View a profile and optional shared contact email; owner/admin delete controls |
-| `/students/:id/edit` | Owner-only editing, including a private optional birthday |
-| `/posts` | Signed-in plans feed with author names; post a plan and remove own posts |
-| `/quests` | Public local activity ideas, independent of user-generated posts |
+firebase.json publishes only dist and rewrites client routes to index.html, so reloading /saved, /my-profile or /students/5 works on Hosting. This is Firebase Hosting for a static Vite app; Firebase App Hosting and a second authentication system are not needed. [Firebase Hosting configuration](https://firebase.google.com/docs/hosting/full-config).
 
-The server verifies the token with Supabase Auth. Hiding edit controls in React is only a convenience: database policies and RPC checks also enforce ownership. User-editable metadata does not grant admin rights. Login email and date of birth are excluded from the directory at the database privilege level. The shared contact email is optional and explicitly marked as visible to signed-in students.
-
-When signing out or changing accounts, the app remounts account-specific state. Saved people and ideas use separate, account-scoped storage keys. A remembered browser ID is no longer treated as ownership.
-
-## Checks and limits of the results
+Create a local ignored .env.production from .env.production.example once the actual Render URL exists. It must contain the live HTTPS API URL, Supabase project URL, and publishable key. Vite reads import.meta.env; never put private service keys or database passwords in VITE_ values.
 
 ```sh
-npm run build
-npm run lint
-npm test
+npm run build:production
+npm run deploy:hosting -- --project YOUR_FIREBASE_PROJECT_ID
 ```
 
-All 10 Playwright browser tests passed locally. They cover login redirects, session headers, joined fields, filters/saves, private profile editing, blocked cross-account controls, posts, sign-out, failed-request recovery, signup confirmation, and mobile overflow. They use an isolated Vite server on port 5174 with explicit local Auth/API HTTP fixtures; they do not access a hosted project.
+The production build check rejects localhost API URLs, placeholder values, and a secret key in the publishable-key field. It prints configuration errors without displaying credential values. The normal npm run build remains available for local checks.
 
-The backend passed 8 HTTP/SDK checks and 7 real local PostgreSQL migration/RLS/privacy checks. Real browser checks separately verified the hosted directory, creating and reopening the SideQuest Demo profile, editing its biography, and publishing a demonstration campus post with its joined author. Anonymous and invalid-session requests are denied. Destructive delete/admin/private-column cases were tested locally; the dedicated automated cloud command has not been run with a test account. Run the backend's `npm run test:supabase` with a dedicated confirmed account in its ignored `.env` when needed.
+## Checks
 
-## Code map
+```sh
+npm run lint
+npm run build
+npm run test:config
+npm run test:hosting
+npm test -- --workers=3
+```
 
-- `src/auth/`: session provider and route guards.
-- `src/lib/supabase.js`: browser Supabase client and token access.
-- `src/api/users.js`: authenticated joined profile requests and private-owner profile API.
-- `src/api/posts.js`: authenticated plans requests.
-- `src/pages/LoginPage.jsx`: sign-in/signup.
-- `src/pages/ProfileEditor.jsx`: own profile with interests, contact email and private birthday.
-- `src/pages/PostsPage.jsx`: plans feed and author controls.
-- `src/App.jsx`: routes and account-scoped state.
+Browser fixtures cover shared login/signup, guest/member navigation, protected pages, account-scoped saved data, profile/post flows, sign-out, and mobile layout. They use a separate local test server and explicit Auth/API fixtures.
 
-When deploying later, configure an SPA history fallback, set the API URL, and add the deployed login URL to Supabase's redirect allowlist. Restart/rebuild after changing Vite environment values.
+The real Firebase Hosting emulator also passed four direct SPA route checks and the built JavaScript asset check. It runs locally with a demo project on port 5008 and does not deploy anything.
 
-The Assignment 6 submission PR targets `main`. The hosted connection and main application flows are verified; keep it as a draft until Auth redirect review and the required Supabase schema screenshots are complete. The backend repository contains the remaining submission checklist.
+The live Firebase → Render → Supabase flow must still be verified after the hosting accounts are connected. Assignment 6's earlier hosted Supabase checks are preserved in the backend documentation and are not presented as proof of Assignment 7 deployment.

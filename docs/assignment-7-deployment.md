@@ -1,0 +1,95 @@
+# Assignment 7 deployment checklist
+
+The code is prepared on hw-7 in both repositories. Account creation/authorization and actual hosting are still pending.
+
+## 1. Create the hosting accounts
+
+- Open https://console.firebase.google.com/ and create a Firebase project named SideQuest on the free Spark plan. Record its actual project ID. Analytics is optional for this assignment.
+- Create/sign into https://dashboard.render.com/. The Render connection in ChatGPT can then authorize service creation.
+- Complete account terms, Google consent, or any credential entry yourself. Do not share passwords or account tokens in chat.
+
+## 2. Deploy the backend first
+
+Backend repository: https://github.com/Sophia-code-createj/users-api/tree/hw-7
+
+Use the committed render.yaml Blueprint, or create a Node Web Service with these exact settings:
+
+| Setting | Value |
+| --- | --- |
+| Branch | hw-7 |
+| Root directory | repository root |
+| Build command | npm ci --omit=dev |
+| Start command | npm start |
+| Plan | Free |
+| Health check | /health |
+| NODE_ENV | production |
+| NODE_VERSION | 22 |
+| SUPABASE_URL | Existing project URL |
+| SUPABASE_PUBLISHABLE_KEY | Existing publishable key |
+| CLIENT_ORIGINS | Both exact Firebase origins, separated by a comma |
+
+Example origin format: https://PROJECT_ID.web.app,https://PROJECT_ID.firebaseapp.com . Replace PROJECT_ID; do not include paths, trailing slashes, spaces inside an origin, or a wildcard. The server reads Render's PORT and binds to 0.0.0.0.
+
+Use the existing Supabase project. Do not provision another database or upload the old local PostgreSQL password. Those PG variables are only for local legacy scripts/tests.
+
+Wait for Render's deploy log to show successful startup, then record its actual HTTPS URL. Check GET /health returns 200/configured:true and an anonymous GET /users/profiles returns 401. Health only confirms API/configuration startup, not a live database query.
+
+[Render Express guide](https://render.com/docs/deploy-node-express-app) · [Render port binding](https://render.com/docs/web-services#port-binding)
+
+## 3. Configure and publish the frontend
+
+In /Users/sophia/Desktop/extra/disc-app create the ignored .env.production from .env.production.example:
+
+```dotenv
+VITE_API_URL=https://ACTUAL_SERVICE.onrender.com
+VITE_SUPABASE_URL=https://nvopnbrmqcugbyzatumm.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_EXISTING_PUBLISHABLE_KEY
+```
+
+Replace the placeholders. Copy the publishable key from your existing local .env; use no private keys.
+
+Authenticate the Firebase CLI locally:
+
+```sh
+cd /Users/sophia/Desktop/extra/disc-app
+npx --yes firebase-tools@16.0.1 login
+```
+
+Complete Google sign-in and consent yourself. The CLI stores authorization locally; do not copy its tokens into source files or chat.
+
+Then deploy to the actual project ID:
+
+```sh
+npm run deploy:hosting -- --project YOUR_FIREBASE_PROJECT_ID
+```
+
+The script validates production configuration, builds dist, and publishes only Hosting. firebase.json already provides the React SPA rewrite, so do not overwrite it by repeating firebase init hosting.
+
+Keep .env.production and .firebaserc out of Git. The frontend uses the existing Supabase Auth provider; it does not need Firebase Auth, Functions, or Firestore.
+
+[Firebase CLI login](https://firebase.google.com/docs/cli) · [Firebase Hosting](https://firebase.google.com/docs/hosting/quickstart)
+
+## 4. Add the live Supabase Auth redirects
+
+In the existing Supabase project's Authentication → URL Configuration:
+
+- Set Site URL to the actual https://PROJECT_ID.web.app.
+- Add https://PROJECT_ID.web.app/login and https://PROJECT_ID.firebaseapp.com/login to Redirect URLs.
+- Retain the localhost/127.0.0.1 login URLs if you still use local development.
+- Keep email confirmation enabled.
+
+The AuthProvider uses the current website origin for signup confirmation. The live Firebase login URL therefore must be allowed.
+
+## 5. Verify the deployed application
+
+- Both Firebase home and direct /saved or /my-profile requests return the SPA, rather than Firebase 404.
+- A guest sees Sign in and Sign up; private routes redirect to login.
+- Sign in with the existing SideQuest account. The live Render API must load the hosted profiles and joined biographies.
+- Check saved people, My profile, and Campus plans.
+- Refresh a nested route and confirm the session restores.
+- Sign out and confirm protected content disappears.
+- Confirm the network requests use the actual Render URL, HTTPS, and the current user's bearer session.
+- A CORS preflight from either configured Firebase origin succeeds; a different origin is rejected.
+- Record the actual Firebase URL, Render URL, relevant deploy logs, and screenshots in both hw-7 PRs.
+
+If a deploy fails, inspect its log. Typical causes for this project are an empty backend main branch being selected instead of hw-7, a missing environment variable, an incorrect API URL in the Vite production build, a trailing slash in CLIENT_ORIGINS, or missing Supabase redirects. Never solve these by exposing service keys or disabling authentication.

@@ -6,8 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:production": "node scripts/check-production-env.js && vite build",
+    "deploy:hosting": "npm run build:production && npx --yes firebase-tools@16.0.1 deploy --only hosting",
     "lint": "oxlint",
     "test": "playwright test",
+    "test:config": "node --test scripts/check-production-env.test.js",
+    "test:hosting": "npm run build && npx --yes firebase-tools@16.0.1 emulators:exec --only hosting --project demo-sidequest --non-interactive \"node scripts/verify-hosting.js\"",
     "preview": "vite preview"
   },
   "dependencies": {

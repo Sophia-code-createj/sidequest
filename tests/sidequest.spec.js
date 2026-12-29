@@ -176,6 +176,7 @@ async function fixtures(page, { signedIn = true, ownProfile = true } = {}) {
 test("redirects signed-out users to login and does not fetch the protected directory", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await fixtures(page, { signedIn: false });
   let requests = 0;
   page.on("request", (request) => {
@@ -186,7 +187,14 @@ test("redirects signed-out users to login and does not fetch the protected direc
   await expect(
     page.getByRole("button", { name: "Sign in", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.locator("header").getByRole("link", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator("header").getByRole("link", { name: "Sign up", exact: true }),
+  ).toHaveAttribute("href", "/login?mode=signup");
   expect(requests).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("signs in and sends the session token to the joined endpoint", async ({
@@ -204,6 +212,14 @@ test("signs in and sends the session token to the joined endpoint", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator(".person-card")).toHaveCount(2);
   expect(authorization).toBe(`Bearer ${session.access_token}`);
+  await expect(
+    page
+      .locator("header")
+      .getByRole("link", { name: "My profile", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator("header").getByRole("link", { name: "Sign up", exact: true }),
+  ).toHaveCount(0);
   await expect(page.locator(".person-card").first()).toContainText(
     "Coffee walks after class.",
   );
@@ -344,6 +360,9 @@ test("signs out and removes protected content from view", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.locator(".person-card")).toHaveCount(0);
+  await expect(
+    page.locator("header").getByRole("link", { name: "Sign up", exact: true }),
+  ).toBeVisible();
 });
 
 test("recovers from a failed protected request", async ({ page }) => {
