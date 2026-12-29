@@ -1,58 +1,53 @@
-# SideQuest
+# SideQuest — Assignment 6
 
-Good plans. Better company. A React app for Northwestern campus connections, with purple and cream styling, responsive profile cards, real routes, and a PostgreSQL-backed directory.
+A purple and cream campus connection app with profiles, saved people, small activity ideas, Supabase sign-in, and a campus plans feed.
 
-## Assignment 5: run both projects
+**Status: the code and local tests are ready, but no real Supabase project is connected yet.** The normal app shows a setup message until its Supabase URL and publishable key are configured. Browser fixtures are used only by automated tests; the app does not simulate a signed-in account or directory in normal use.
 
-Backend repository: [users-api, hw-5](https://github.com/Sophia-code-createj/users-api/tree/hw-5).
+Assignment 6 is on `hw-6`, branched from `hw-5`. The earlier PostgreSQL CRUD implementation remains available on `hw-5`.
 
-First start Docker Desktop, then run these commands in the **backend** folder:
+## Setup
 
-```sh
-npm ci
-npm run setup:env
-npm run db:up
-npm run db:init
-npm run db:seed
-npm run dev
-```
+Backend: [users-api, hw-6](https://github.com/Sophia-code-createj/users-api/tree/hw-6). Follow its [Supabase setup checklist](https://github.com/Sophia-code-createj/users-api/blob/hw-6/docs/assignment-6-setup.md) to create/select the project, apply the migration, and enable email/password Auth.
 
-Keep that terminal running. In a separate terminal in this **frontend** folder:
-
-```sh
-npm ci
-cp .env.example .env
-npm run dev
-```
-
-Open the Vite URL, usually http://localhost:5173. The API runs at http://127.0.0.1:3001/users and stores users in PostgreSQL. The backend README explains database setup and persistence.
-
-The frontend `.env` contains only the public URL:
+In this frontend's ignored `.env`:
 
 ```dotenv
 VITE_API_URL=http://127.0.0.1:3001
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Vite reads browser configuration with `import.meta.env`, rather than Node's `process.env`. **Never store database passwords or private keys in a `VITE_` variable**, because those values are exposed to the browser. Database credentials belong only in the backend's ignored `.env`, accessed through `process.env`. Both repositories commit `.env.example` placeholders and ignore actual `.env` files.
+Fill the last two values with the project's URL and **publishable** key, then run:
 
-## Features
+```sh
+npm ci
+npm run dev
+```
 
-| Route                | Behavior                                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------ |
-| `/`                  | Retrieve users from our own `GET /users`; search name/major/bio and filter by major or graduation year |
-| `/students/:id`      | Retrieve one PostgreSQL profile; save it, open an email draft, edit, or delete after confirmation      |
-| `/my-profile`        | Create a real database profile, or edit the last profile created/edited in this browser                |
-| `/my-profile?new=1`  | Create another profile                                                                                 |
-| `/students/:id/edit` | Load and update a profile through `PUT /users/:id`                                                     |
-| `/saved`             | Saved profiles from the local database                                                                 |
-| `/quests`            | Local activity ideas to help start a plan                                                              |
-| `/saved?view=quests` | Saved activity ideas                                                                                   |
+Start the backend in a separate terminal with `npm run dev`. Configure the Supabase Site URL and allowed redirects for `http://localhost:5173/login` and `http://127.0.0.1:5173/login`. Create an account, confirm the email if required, and sign in.
 
-Profile creation uses POST; editing uses PUT; deletion uses DELETE and removes the profile from saved state too. Required fields, duplicate emails, network failures, and missing profiles have visible feedback. Search filters survive refresh through URL parameters. People/quest saves use separate browser storage keys. Assignment 4 saves and drafts are preserved under their older keys and are not confused with IDs from the new local database.
+Only public configuration belongs in `VITE_` variables. Never put database passwords or service-role/secret keys there. Vite reads these variables through `import.meta.env` and includes their values in the browser build. The backend also uses the publishable key plus the current user's token, preserving database policies.
 
-This is the local CRUD assignment. The remembered profile ID is a convenience, not authentication, and the local directory permits editing/deleting its profiles. Sign-in, access controls, and public deployment are not included. Email links open a composer and do not send automatically; seeded contact addresses are fictional examples.
+## Features and routes
 
-## Checks
+| Route | Behavior |
+| --- | --- |
+| `/login` | Supabase email/password sign-in |
+| `/login?mode=signup` | Signup and email-confirmation feedback |
+| `/` | Authenticated directory from `GET /users/profiles`, showing joined biography/interests; search and major/year filters |
+| `/saved` | Saved profiles, scoped to the signed-in account |
+| `/my-profile` | Create/edit the profile belonging to the actual Auth account |
+| `/students/:id` | View a profile and optional shared contact email; owner/admin delete controls |
+| `/students/:id/edit` | Owner-only editing, including a private optional birthday |
+| `/posts` | Signed-in plans feed with author names; post a plan and remove own posts |
+| `/quests` | Public local activity ideas, independent of user-generated posts |
+
+The server verifies the token with Supabase Auth. Hiding edit controls in React is only a convenience: database policies and RPC checks also enforce ownership. User-editable metadata does not grant admin rights. Login email and date of birth are excluded from the directory at the database privilege level. The shared contact email is optional and explicitly marked as visible to signed-in students.
+
+When signing out or changing accounts, the app remounts account-specific state. Saved people and ideas use separate, account-scoped storage keys. A remembered browser ID is no longer treated as ownership.
+
+## Checks and limits of the results
 
 ```sh
 npm run build
@@ -60,33 +55,21 @@ npm run lint
 npm test
 ```
 
-Playwright tests require Google Chrome. The regular browser suite mocks only the **local** API and covers filtering, URL persistence, saved items, detail requests, request failures, malformed responses, 404s, CRUD forms, duplicate-email recovery, delete confirmation, storage failures, keyboard access, and mobile layout.
+All 10 Playwright browser tests passed locally. They cover login redirects, session headers, joined fields, filters/saves, private profile editing, blocked cross-account controls, posts, sign-out, failed-request recovery, signup confirmation, and mobile overflow. They use an isolated Vite server on port 5174 with explicit local Auth/API HTTP fixtures; they do not access a hosted project.
 
-The opt-in real-database browser test requires the backend and database to be running:
-
-```sh
-RUN_LIVE_API=1 npm test -- tests/live-api.spec.js
-```
-
-It creates a uniquely named test profile through the UI, checks persistence after refresh, edits it, and deletes only that test profile. API integration tests live in the backend repository and use an isolated temporary PostgreSQL schema.
-
-Verified locally: production build and lint pass, all 10 regular browser tests pass, the opt-in real-PostgreSQL browser test passes, and the backend's 8 test checks pass. The local directory contains four seeded profiles after test cleanup.
+The backend passed 8 HTTP/SDK checks and 6 real local PostgreSQL migration/RLS/privacy checks. **Live Supabase signup, email confirmation, hosted joins, and authorization remain blocked on project connection.** After connection, run the backend's `npm run test:supabase` with a dedicated confirmed test account configured in its ignored `.env`.
 
 ## Code map
 
-- `src/main.jsx`: `BrowserRouter`.
-- `src/App.jsx`: routes, shared saves, remembered profile ID, and refresh after mutations.
-- `src/api/users.js`: `fetch` helpers for our `/users` endpoints; maps PostgreSQL snake_case fields to React camelCase.
-- `src/hooks/useStudents.js`: fetched users in state, mount effect, cancellation, and explicit refresh.
-- `src/pages/BrowsePages.jsx`: directory, filters, saved items, and quests.
-- `src/pages/ProfilePages.jsx`: individual profile and delete confirmation.
-- `src/pages/ProfileEditor.jsx`: create and edit forms connected to the API.
-- `src/components/Shared.jsx`: navigation, cards, avatars, and status messages.
+- `src/auth/`: session provider and route guards.
+- `src/lib/supabase.js`: browser Supabase client and token access.
+- `src/api/users.js`: authenticated joined profile requests and private-owner profile API.
+- `src/api/posts.js`: authenticated plans requests.
+- `src/pages/LoginPage.jsx`: sign-in/signup.
+- `src/pages/ProfileEditor.jsx`: own profile with interests, contact email and private birthday.
+- `src/pages/PostsPage.jsx`: plans feed and author controls.
+- `src/App.jsx`: routes and account-scoped state.
 
-For example: creating a profile sends snake_case JSON to `POST /users`; Express validates it and inserts a PostgreSQL row; the returned profile refreshes the directory and opens `/students/:id`.
+When deploying later, configure an SPA history fallback, set the API URL, and add the deployed login URL to Supabase's redirect allowlist. Restart/rebuild after changing Vite environment values.
 
-## Branches and submission
-
-Assignment 4 was merged into `main` before branching `hw-5`. Frontend Assignment 5 work is on `hw-5`; backend Assignment 5 work is in the separate API repository's `hw-5`, with no code files on its `main`. Earlier assignments remain available on `hw-3` and `hw-4`.
-
-For later static hosting, configure an SPA fallback to `index.html` so direct visits to `/students/:id` work. The API URL can then be changed through `VITE_API_URL`; no database credentials belong in the browser build.
+The Assignment 6 submission PR targets `main`. Keep it as a draft until the project connection, hosted Auth checks and required Supabase table screenshots are complete.

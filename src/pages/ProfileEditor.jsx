@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
-import { createUser, getUserByID, updateUser } from "../api/users";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { createUser, getMyProfile, updateUser, ApiError } from "../api/users";
 import {
   Avatar,
   EmptyState,
@@ -21,7 +16,11 @@ const emptyForm = {
   graduationYear: "",
   bio: "",
   email: "",
+  contactEmail: "",
+  dateOfBirth: "",
+  interests: [],
 };
+const today = new Date().toISOString().slice(0, 10);
 
 function ProfileEditor({ id, onSaved, isMyProfile = false }) {
   const [form, setForm] = useState(emptyForm);
@@ -31,16 +30,20 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [interestText, setInterestText] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
-    getUserByID(id, { signal: controller.signal })
+    getMyProfile({ signal: controller.signal })
       .then((person) => {
         if (!controller.signal.aborted) {
+          if (!person || person.id !== id)
+            throw new ApiError("You can only edit your own profile.", 403);
           setForm(person);
           setOriginal(person);
+          setInterestText(person.interests.join(", "));
         }
       })
       .catch((failure) => {
@@ -65,7 +68,16 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
     setSaving(true);
     setSaveError("");
     try {
-      const person = id ? await updateUser(id, form) : await createUser(form);
+      const details = {
+        ...form,
+        interests: interestText
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      };
+      const person = id
+        ? await updateUser(id, details)
+        : await createUser(details);
       onSaved(person);
       navigate(`/students/${person.id}`);
     } catch (failure) {
@@ -174,6 +186,18 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
               />
             </label>
             <label>
+              Date of birth (private, optional)
+              <input
+                type="date"
+                name="dateOfBirth"
+                min="1900-01-01"
+                max={today}
+                value={form.dateOfBirth}
+                onChange={update}
+              />
+            </label>
+            <p className="small-note">Only you can retrieve your birth date.</p>
+            <label>
               Graduation year
               <input
                 type="number"
@@ -201,20 +225,28 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
               />
             </div>
             <label>
+              Interests (up to 8, separated by commas)
+              <input
+                value={interestText}
+                onChange={(event) => setInterestText(event.target.value)}
+                maxLength={328}
+                placeholder="Coffee, Film, Lake walks"
+              />
+            </label>
+            <label>
               Contact email
               <input
                 type="email"
-                name="email"
-                autoComplete="email"
-                required
+                name="contactEmail"
                 maxLength={254}
-                value={form.email}
+                value={form.contactEmail}
                 onChange={update}
                 placeholder="you@example.com"
               />
             </label>
             <p className="small-note">
-              Your profile and email will appear in this directory.
+              Optional. This contact address is visible to signed-in students.
+              Your login email stays private.
             </p>
           </div>
           <div className="form-actions">
@@ -228,6 +260,7 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
               className="secondary-button"
               onClick={() => {
                 setForm(original);
+                setInterestText(original.interests.join(", "));
                 setSaveError("");
               }}
             >
@@ -244,9 +277,6 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
           <Link className="back-link" to={`/students/${id}`}>
             View profile →
           </Link>
-          <Link className="back-link" to="/my-profile?new=1">
-            Create another profile →
-          </Link>
         </div>
       )}
     </div>
@@ -254,13 +284,27 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
 }
 
 export function MyProfilePage({ profileId, onSaved }) {
-  const [params] = useSearchParams();
-  const id = params.get("new") === "1" ? "" : profileId;
+  const id = profileId;
   return (
     <ProfileEditor key={id || "new"} id={id} onSaved={onSaved} isMyProfile />
   );
 }
-export function EditProfilePage({ onSaved }) {
+export function EditProfilePage({ onSaved, profileId }) {
   const { id } = useParams();
+  if (profileId !== id)
+    return (
+      <div className="content-section top-section">
+        <EmptyState
+          title="This profile belongs to someone else."
+          action={
+            <Link className="primary-button" to="/my-profile">
+              Go to My profile
+            </Link>
+          }
+        >
+          You can edit your own campus introduction.
+        </EmptyState>
+      </div>
+    );
   return <ProfileEditor key={id} id={id} onSaved={onSaved} />;
 }

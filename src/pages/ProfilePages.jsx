@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteUser, getUserByID } from "../api/users";
+import { useAuth } from "../auth/context";
 import {
   Avatar,
   EmptyState,
@@ -10,6 +11,7 @@ import {
 } from "../components/Shared";
 
 function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
+  const { user } = useAuth();
   const [person, setPerson] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -145,21 +147,26 @@ function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
               </p>
             </section>
           </div>
-          <div className="profile-management">
-            <Link className="secondary-button" to={`/students/${id}/edit`}>
-              Edit profile
-            </Link>
-            <button
-              type="button"
-              className="danger-button"
-              onClick={() => {
-                setDeleteError("");
-                deleteDialog.current.showModal();
-              }}
-            >
-              Delete profile
-            </button>
-          </div>
+          {(person.authUserId === user.id ||
+            user.app_metadata?.role === "admin") && (
+            <div className="profile-management">
+              {person.authUserId === user.id && (
+                <Link className="secondary-button" to={`/students/${id}/edit`}>
+                  Edit profile
+                </Link>
+              )}
+              <button
+                type="button"
+                className="danger-button"
+                onClick={() => {
+                  setDeleteError("");
+                  deleteDialog.current.showModal();
+                }}
+              >
+                Delete profile
+              </button>
+            </div>
+          )}
           <dialog
             className="delete-dialog"
             ref={deleteDialog}

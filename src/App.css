@@ -9,6 +9,94 @@
   --accent-dark: #482064;
   --border: #dfcde5;
 }
+.account-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+.auth-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  padding-top: 65px;
+  padding-bottom: 65px;
+}
+.auth-intro h1 {
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.06;
+  letter-spacing: -2px;
+}
+.auth-intro > p:not(.eyebrow) {
+  max-width: 420px;
+  color: var(--muted);
+}
+.auth-form {
+  display: grid;
+  gap: 20px;
+}
+.auth-form .clear-button {
+  text-align: center;
+}
+.interest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+.interest-tags .category-pill {
+  padding: 4px 8px;
+  font-size: 10px;
+}
+.post-composer {
+  margin-bottom: 28px;
+}
+.post-composer textarea {
+  margin-top: 10px;
+}
+.posts-list {
+  display: grid;
+  gap: 18px;
+}
+.post-author {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+.post-author a {
+  text-decoration: none;
+}
+.post-author time {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.campus-post > p {
+  margin: 20px 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-top: 30px;
+  }
+}
+@media (max-width: 540px) {
+  .account-nav {
+    margin-left: auto;
+    gap: 8px;
+  }
+  .account-nav .profile-button {
+    padding-inline: 10px;
+  }
+  .site-nav nav {
+    gap: 22px;
+  }
+}
 
 .sr-only {
   position: absolute;
@@ -70,8 +158,14 @@
 .form-error {
   color: #92283f !important;
 }
-.editor-field { display: grid; gap: 7px; margin-bottom: 17px; }
-.editor-field label { margin-bottom: 0; }
+.editor-field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 17px;
+}
+.editor-field label {
+  margin-bottom: 0;
+}
 
 body {
   background: #efeceb;

@@ -1,3 +1,5 @@
+import { getAccessToken } from "../lib/supabase";
+
 export const USERS_API_URL = (
   import.meta.env.VITE_API_URL || "http://127.0.0.1:3001"
 ).replace(/\/$/, "");
@@ -17,12 +19,17 @@ async function request(path, { signal, method = "GET", data } = {}) {
   signal?.addEventListener("abort", cancel, { once: true });
   const timeout = window.setTimeout(() => controller.abort(), 15_000);
   try {
+    const token = await getAccessToken();
+    if (!token) throw new ApiError("Sign in to continue.", 401);
     const response = await fetch(`${USERS_API_URL}${path}`, {
       signal: controller.signal,
       method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(data ? { "Content-Type": "application/json" } : {}),
+      },
       ...(data
         ? {
-            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(data),
           }
         : {}),
@@ -58,13 +65,21 @@ function normalizeUser(user) {
   const text = (value) => (typeof value === "string" ? value.trim() : "");
   const firstName = text(user.first_name);
   const lastName = text(user.last_name);
+  const profile = user.user_profiles || {};
   return {
     id: String(user.id),
+    authUserId: text(user.auth_user_id),
     firstName,
     lastName,
     name: [firstName, lastName].filter(Boolean).join(" ") || "Campus student",
-    email: text(user.email),
-    bio: text(user.bio),
+    email: text(profile.contact_email),
+    contactEmail: text(profile.contact_email),
+    accountEmail: text(user.email),
+    dateOfBirth: text(profile.date_of_birth),
+    interests: Array.isArray(profile.interests)
+      ? profile.interests.filter((value) => typeof value === "string")
+      : [],
+    bio: text(profile.bio),
     major: text(user.major),
     graduationYear:
       user.graduation_year == null ? "" : String(user.graduation_year),
@@ -80,14 +95,16 @@ function payload(form) {
   return {
     first_name: form.firstName,
     last_name: form.lastName,
-    email: form.email,
+    contact_email: form.contactEmail || "",
+    date_of_birth: form.dateOfBirth || null,
+    interests: Array.isArray(form.interests) ? form.interests : [],
     major: form.major,
     bio: form.bio,
     graduation_year: form.graduationYear || null,
   };
 }
 export async function getAllUsers({ signal } = {}) {
-  const data = await request("/users", { signal });
+  const data = await request("/users/profiles", { signal });
   if (!Array.isArray(data))
     throw new ApiError(
       "The API returned an unexpected list. Please try again.",
@@ -96,6 +113,14 @@ export async function getAllUsers({ signal } = {}) {
 }
 export async function getUserByID(id, options) {
   return normalizeUser(await request(userPath(id), options));
+}
+export async function getMyProfile(options) {
+  try {
+    return normalizeUser(await request("/users/me", options));
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
 }
 export async function createUser(form) {
   return normalizeUser(

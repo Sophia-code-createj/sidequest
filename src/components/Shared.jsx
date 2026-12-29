@@ -1,7 +1,12 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { useAuth } from "../auth/context";
 
 export function NavBar({ savedCount }) {
   const { pathname } = useLocation();
+  const { user, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   return (
     <header className="site-nav">
       <Link className="brand" to="/" aria-label="SideQuest home">
@@ -23,10 +28,43 @@ export function NavBar({ savedCount }) {
         <NavLink to="/saved" className="nav-link">
           Saved <span className="nav-count">{savedCount}</span>
         </NavLink>
+        <NavLink to="/posts" className="nav-link">
+          Campus plans
+        </NavLink>
       </nav>
-      <NavLink to="/my-profile" className="profile-button">
-        My profile
-      </NavLink>
+      <div className="account-nav">
+        <NavLink
+          to={user ? "/my-profile" : "/login"}
+          className="profile-button"
+        >
+          {user ? "My profile" : "Sign in"}
+        </NavLink>
+        {user && (
+          <button
+            type="button"
+            className="clear-button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                await signOut();
+              } catch (failure) {
+                setError(failure.message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? "Signing out…" : "Sign out"}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
     </header>
   );
 }
@@ -101,6 +139,15 @@ export function PersonCard({ person, saved, onToggleSave }) {
       <p className="major-pill">
         {person.major || "Exploring their interests"}
       </p>
+      {person.interests?.length > 0 && (
+        <div className="interest-tags">
+          {person.interests.map((interest) => (
+            <span className="category-pill" key={interest}>
+              {interest}
+            </span>
+          ))}
+        </div>
+      )}
       <p className="bio">
         {person.bio ||
           "Get to know someone new. Their introduction is still on the way."}
@@ -122,9 +169,7 @@ export function LoadingState({ detail = false }) {
       <h2>
         {detail ? "Opening their profile…" : "Finding your campus people…"}
       </h2>
-      <p>
-        Bringing your campus directory together.
-      </p>
+      <p>Bringing your campus directory together.</p>
     </div>
   );
 }

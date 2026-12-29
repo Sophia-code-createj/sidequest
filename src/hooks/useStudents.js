@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getAllUsers } from "../api/users";
 
-export default function useStudents() {
+export default function useStudents(accountId = "") {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,6 +14,7 @@ export default function useStudents() {
 
   // Fetch on mount (and explicit retry), never on search or save changes.
   useEffect(() => {
+    if (!accountId) return;
     const controller = new AbortController();
     getAllUsers({ signal: controller.signal })
       .then((data) => {
@@ -26,7 +27,7 @@ export default function useStudents() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, accountId]);
 
   return { users, loading, error, retry };
 }
