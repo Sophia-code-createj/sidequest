@@ -330,12 +330,12 @@ export function SavedPage({
         <div className="campus-photos">
           <img
             className="library-photo"
-            src="/images/library.png"
+            src="/images/library-card.jpg"
             alt="Sunlight through the tall windows of the campus library reading room"
           />
           <img
             className="lakefill-photo"
-            src="/images/lakefill.jpg"
+            src="/images/lakefill-card.jpg"
             alt="Fountains and trees by the Lakefill on a clear day"
           />
         </div>
