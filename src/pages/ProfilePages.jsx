@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { getUserByID } from "../api/users";
 import {
   Avatar,
@@ -11,7 +11,8 @@ import {
 } from "../components/Shared";
 import useStoredState from "../hooks/useStoredState";
 
-function StudentProfile({ id, savedIds, onToggleSave }) {
+function StudentProfile({ id, savedIds, onToggleSave, onStartInvite }) {
+  const navigate = useNavigate();
   const [person, setPerson] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -67,7 +68,6 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
           <section className="profile-banner">
             <Avatar name={person.name} large />
             <div className="profile-identity">
-              <p className="eyebrow">A NEW CAMPUS CONNECTION</p>
               <h1>{person.name}</h1>
               <p>
                 {person.graduationYear
@@ -78,16 +78,27 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
                 {person.major || "Major not shared"}
               </span>
             </div>
-            <SaveButton
-              name={person.name}
-              saved={savedIds.includes(person.id)}
-              onClick={() => onToggleSave(person.id)}
-            />
+            <div className="profile-banner-actions">
+              <SaveButton
+                name={person.name}
+                saved={savedIds.includes(person.id)}
+                onClick={() => onToggleSave(person.id)}
+              />
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => {
+                  onStartInvite(person);
+                  navigate("/invites");
+                }}
+              >
+                Send invite
+              </button>
+            </div>
           </section>
           <div className="profile-columns">
             <section className="detail-panel">
-              <p className="eyebrow">THEIR CAMPUS INTRODUCTION</p>
-              <h2>A little about {person.firstName || "them"}.</h2>
+              <h2>About {person.firstName || "them"}</h2>
               <p className="profile-bio">
                 {person.bio ||
                   "They haven’t added an introduction yet. A hello could be a good place to start."}
@@ -107,11 +118,8 @@ function StudentProfile({ id, savedIds, onToggleSave }) {
               <span className="feedback-icon" aria-hidden="true">
                 ↗
               </span>
-              <h2>Turn a hello into a plan.</h2>
-              <p>
-                Introduce yourself, share something in common, and suggest a
-                small campus meet-up.
-              </p>
+              <h2>Make a plan</h2>
+              <p>Say hi and suggest a time to meet.</p>
               {canEmail ? (
                 <a
                   className="primary-button"
@@ -142,17 +150,25 @@ export function StudentProfilePage(props) {
 }
 
 const emptyDraft = {
-  firstName: "",
-  lastName: "",
+  firstName: "Sophia",
+  lastName: "Jia",
   major: "",
   graduationYear: "",
   bio: "",
   email: "",
+  photo: "/images/sophia-jia.png",
+  interests: "Study, Games, Coffee",
+  availability: "Weekday evenings, Weekend afternoons",
 };
 const isProfileDraft = (value) =>
   value &&
   typeof value === "object" &&
-  Object.keys(emptyDraft).every((key) => typeof value[key] === "string");
+  ["firstName", "lastName", "major", "graduationYear", "bio", "email"].every(
+    (key) => typeof value[key] === "string",
+  ) &&
+  ["photo", "interests", "availability"].every(
+    (key) => value[key] === undefined || typeof value[key] === "string",
+  );
 
 export function MyProfilePage() {
   const [savedDraft, setSavedDraft] = useStoredState(
@@ -182,31 +198,80 @@ export function MyProfilePage() {
     setMessage("Your profile draft is saved in this browser.");
   }
 
+  function toggleChoice(key, choice) {
+    const items = (form[key] || "").split(", ").filter(Boolean);
+    if (key === "interests" && !items.includes(choice) && items.length >= 5)
+      return;
+    setMessage("");
+    setForm((current) => ({
+      ...current,
+      [key]: (items.includes(choice)
+        ? items.filter((item) => item !== choice)
+        : [...items, choice]
+      ).join(", "),
+    }));
+  }
+
+  function changePhoto(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (
+      !["image/png", "image/jpeg"].includes(file.type) ||
+      file.size > 1_000_000
+    ) {
+      setMessage("Choose a JPG or PNG smaller than 1 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setForm((current) => ({ ...current, photo: String(reader.result) }));
+      setMessage("");
+    };
+    reader.onerror = () =>
+      setMessage("Couldn’t open that photo. Try another one.");
+    reader.readAsDataURL(file);
+  }
+
   return (
     <div className="content-section top-section">
-      <PageHeading eyebrow="YOUR CAMPUS INTRODUCTION" title="My profile">
-        A little about you goes a long way.
+      <PageHeading title="My profile">
+        Tell people what you’re into.
       </PageHeading>
-      <div className="draft-notice">
-        <strong>Your personal draft</strong>
-        <p>
-          Saved on this device. Your draft is not published to the student
-          directory.
-        </p>
-      </div>
-      <section className="profile-banner">
-        <Avatar name={name} large />
+      <section className="profile-banner own-profile-banner">
+        <Avatar name={name} photo={form.photo || ""} large />
         <div className="profile-identity">
-          <p className="eyebrow">PREVIEW</p>
           <h2>{name}</h2>
           <p>
             {form.major || "Your major"}
             {form.graduationYear ? ` · Class of ${form.graduationYear}` : ""}
           </p>
         </div>
+        <div className="photo-controls">
+          <label className="secondary-button photo-picker">
+            Change photo
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/png,image/jpeg"
+              onChange={changePhoto}
+            />
+          </label>
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => setForm((current) => ({ ...current, photo: "" }))}
+          >
+            Use initials
+          </button>
+        </div>
+        <p className="photo-hint">Photo optional. Your initials work too.</p>
       </section>
+      <p className="draft-notice">
+        Your personal draft · Saved on this device. Not published to the student
+        directory.
+      </p>
       <form className="profile-form" onSubmit={saveDraft}>
-        <div>
+        <div className="profile-basics">
           <h2>The basics</h2>
           <div className="field-pair">
             <label>
@@ -254,20 +319,65 @@ export function MyProfilePage() {
               placeholder="e.g. 2029"
             />
           </label>
-        </div>
-        <div>
-          <h2>A reason to say hello</h2>
           <label>
             Bio
             <textarea
               name="bio"
-              rows={5}
+              rows={4}
               maxLength={500}
               value={form.bio}
               onChange={update}
-              placeholder="What’s a small plan you’d like company for?"
+              placeholder="A sentence or two is enough."
             />
           </label>
+        </div>
+        <div className="profile-preferences">
+          <fieldset className="choice-fieldset">
+            <legend>Your interests</legend>
+            <p className="small-note">Choose up to 5.</p>
+            <div className="choice-list">
+              {["Outdoors", "Study", "Creative", "Games", "Coffee", "Film"].map(
+                (choice) => (
+                  <button
+                    type="button"
+                    className={`choice-chip${(form.interests || "").split(", ").includes(choice) ? " selected" : ""}`}
+                    key={choice}
+                    aria-pressed={(form.interests || "")
+                      .split(", ")
+                      .includes(choice)}
+                    onClick={() => toggleChoice("interests", choice)}
+                  >
+                    {choice}
+                  </button>
+                ),
+              )}
+            </div>
+          </fieldset>
+          <fieldset className="choice-fieldset">
+            <legend>Usually free</legend>
+            <div className="availability-list">
+              {[
+                "Weekday afternoons",
+                "Weekday evenings",
+                "Weekend mornings",
+                "Weekend afternoons",
+              ].map((choice) => (
+                <label key={choice}>
+                  <input
+                    type="checkbox"
+                    checked={(form.availability || "")
+                      .split(", ")
+                      .includes(choice)}
+                    onChange={() => toggleChoice("availability", choice)}
+                  />
+                  {choice}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <div className="profile-contact">
+          <h2>Contact & visibility</h2>
           <label>
             Contact email
             <input
@@ -297,7 +407,7 @@ export function MyProfilePage() {
             Reset changes
           </button>
           <button type="submit" className="primary-button">
-            Save draft
+            Save changes
           </button>
         </div>
       </form>

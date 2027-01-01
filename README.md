@@ -2,6 +2,20 @@
 
 Good plans. Better company. A React app for meeting Northwestern students and making small campus plans, with a purple and cream interface and responsive profile cards.
 
+**Assignments 3–4 submission branch: [main](https://github.com/Sophia-code-createj/sidequest/tree/main).** Its history contains Assignment 3, followed by Assignment 4, followed by the final Figma design update. The later backend/authentication assignments remain on their homework branches.
+
+## Final Figma design update
+
+The interface follows the updated [SideQuest Figma file](https://www.figma.com/design/mkfhAUaDi8fekNJY1a3ySa/Disc-school-project?node-id=3-31):
+
+- Discover keeps “Good plans. Better company.”, the revised campus copy, purple palette, centered People/Quests controls, horizontal filters and two-column cards.
+- Saved uses “People you’ve saved.” and the project owner's library and Lakefill photographs in the hero.
+- Student profile keeps the shared navigation, lavender identity banner, save action, introduction and contact panels.
+- My profile starts with the owner’s Sophia Jia name and supplied portrait, supports optional initials, interests and availability, and highlights only My profile in the navigation. Existing saved drafts are preserved.
+- Shared cards, navigation, save buttons, icons, footer and feedback states remain reusable React components. Figma-exported UI icons are local assets; project photographs are supplied by the owner.
+
+Real API data stays dynamic. The workshop service supplies major, graduation year and bio, so those are the directory's real filters and card details. Interests, availability and hosted activity associations are not invented for API users. My profile and invitation drafts stay on the current device; the read-only workshop API does not publish them.
+
 ## Run locally
 
 Use a current Node.js version supported by Vite 8 (this project was verified with Node 26).
@@ -23,7 +37,7 @@ The browser tests use isolated fixtures and never modify the workshop database. 
 
 ## Assignment 4
 
-All Assignment 4 work is on `hw-4`, branched from the completed `hw-3`. `main` and `hw-3` retain their earlier commits.
+Assignment 4 was built on the completed Assignment 3. Both are combined in `main` for this submission; the original `hw-3` and `hw-4` branches preserve their assignment checkpoints.
 
 | Requirement                             | Implementation                                                                                                                           |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,6 +59,7 @@ All Assignment 4 work is on `hw-4`, branched from the completed `hw-3`. `main` a
 | `/saved?view=quests` | Saved activity ideas                                                                            |
 | `/students/:id`      | Fetch one profile; save/unsave and open an email draft                                          |
 | `/my-profile`        | Edit and save a personal profile draft on this device                                           |
+| `/invites`           | Edit invitation drafts and open them in your own email app; no email is sent automatically      |
 | Any unknown path     | Friendly page-not-found view                                                                    |
 
 Search filters are stored in query parameters, so refresh and shared URLs keep the same filters. Saved people, saved ideas, and the personal draft use separate localStorage keys, with validation and an in-memory fallback if storage is unavailable. Navigation uses real URLs and supports browser Back/Forward. Labels, visible keyboard focus, a skip link, status messages, and reduced-motion styles support accessible use.
@@ -77,7 +92,9 @@ For example: selecting a student follows a `Link` to `/students/2`; React Router
 
 Browser tests cover filtering without refetch loops, URL persistence, saved items across refreshes, individual profile requests, browser history, failed-request recovery, loading/empty/malformed responses, 404 pages, local drafts, unavailable storage, keyboard use, and mobile overflow.
 
-Submit the `hw-4` pull request according to your course's submission form. The PR compares `hw-4` against `hw-3`, so reviewers see Assignment 4 changes separately. Keep it open for review.
+Submit [the public `main` branch](https://github.com/Sophia-code-createj/sidequest/tree/main) for the combined Assignments 3–4 frontend field. The earlier assignment branches remain available for historical comparison.
+
+The updated browser suite also checks the revised Figma shell, two desktop card columns, campus-image loading and alt text, Sophia's editable local draft, the My profile navigation state, and invitation-draft persistence without API writes. All 12 tests, the production build and lint check passed. Browser fixtures are controlled test records; a separate live `GET /api/users` returned HTTP 200 and ten records with the expected fields. The initial live request timed out before that successful retry, so the interface retains its loading/error/retry behavior for slow service starts.
 
 ### Hosting later
 

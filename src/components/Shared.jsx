@@ -1,5 +1,16 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 
+export function Icon({ name }) {
+  return (
+    <img
+      className="ui-icon"
+      src={`/figma/${name}.svg`}
+      alt=""
+      aria-hidden="true"
+    />
+  );
+}
+
 export function NavBar({ savedCount }) {
   const { pathname } = useLocation();
   return (
@@ -23,6 +34,9 @@ export function NavBar({ savedCount }) {
         <NavLink to="/saved" className="nav-link">
           Saved <span className="nav-count">{savedCount}</span>
         </NavLink>
+        <NavLink to="/invites" className="nav-link">
+          Invites
+        </NavLink>
       </nav>
       <NavLink to="/my-profile" className="profile-button">
         My profile
@@ -34,15 +48,13 @@ export function NavBar({ savedCount }) {
 export function Footer() {
   return (
     <footer className="site-footer">
-      <span>
-        <strong>SideQuest</strong> / Small plans. Real campus connections.
-      </span>
-      <span>Made for a more connected campus.</span>
+      <span>SideQuest / Made for Northwestern students.</span>
+      <span>Northwestern student project</span>
     </footer>
   );
 }
 
-export function Avatar({ name = "", large = false }) {
+export function Avatar({ name = "", large = false, photo = "" }) {
   const initials =
     name
       .split(/\s+/)
@@ -51,15 +63,20 @@ export function Avatar({ name = "", large = false }) {
       .map((word) => word[0])
       .join("")
       .toUpperCase() || "SQ";
-  const tone = ["lavender", "gold", "rose", "blue"][
-    (name.codePointAt(0) || 0) % 4
-  ];
   return (
     <span
-      className={`avatar ${tone}${large ? " avatar-large" : ""}`}
-      aria-hidden="true"
+      className={`avatar lavender${large ? " avatar-large" : ""}`}
+      aria-hidden={photo ? undefined : "true"}
     >
-      {initials}
+      {photo ? (
+        <img
+          className="avatar-photo"
+          src={photo}
+          alt={`${name || "Your"} profile photo`}
+        />
+      ) : (
+        initials
+      )}
     </span>
   );
 }
@@ -73,8 +90,8 @@ export function SaveButton({ name, saved, onClick }) {
       aria-pressed={saved}
       onClick={onClick}
     >
-      <span aria-hidden="true">{saved ? "✓" : "♡"}</span>{" "}
-      {saved ? "Saved" : "Save"}
+      <Icon name={saved ? "check" : "bookmark"} />
+      {saved ? "Saved" : "Save person"}
     </button>
   );
 }
@@ -82,33 +99,30 @@ export function SaveButton({ name, saved, onClick }) {
 export function PersonCard({ person, saved, onToggleSave }) {
   return (
     <article className="person-card">
-      <div className="card-topline">
+      <div className="person-summary">
         <Avatar name={person.name} />
+        <div className="person-copy">
+          <h3>
+            <Link to={`/students/${person.id}`}>{person.name}</Link>
+          </h3>
+          <p className="person-year">
+            {person.graduationYear
+              ? `Class of ${person.graduationYear}`
+              : "Graduation year not shared"}
+          </p>
+          {person.major && <p className="major-pill">{person.major}</p>}
+        </div>
         <SaveButton
           name={person.name}
           saved={saved}
           onClick={() => onToggleSave(person.id)}
         />
       </div>
-      <h3>
-        <Link to={`/students/${person.id}`}>{person.name}</Link>
-      </h3>
-      <p className="person-year">
-        {person.graduationYear
-          ? `Class of ${person.graduationYear}`
-          : "Graduation year not shared"}
-      </p>
-      <p className="major-pill">
-        {person.major || "Exploring their interests"}
-      </p>
-      <p className="bio">
-        {person.bio ||
-          "Get to know someone new. Their introduction is still on the way."}
-      </p>
+      <p className="bio">{person.bio || "No bio yet."}</p>
       <div className="card-bottom">
-        <span>A familiar face starts here.</span>
+        <span>Start with a hello.</span>
         <Link className="primary-button" to={`/students/${person.id}`}>
-          View profile <span aria-hidden="true">↗</span>
+          View profile
         </Link>
       </div>
     </article>
@@ -163,7 +177,7 @@ export function PageHeading({ eyebrow, title, children, count }) {
   return (
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1>{title}</h1>
         <p>{children}</p>
       </div>

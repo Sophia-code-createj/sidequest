@@ -6,6 +6,7 @@ import { MyProfilePage, StudentProfilePage } from "./pages/ProfilePages";
 import useStudents from "./hooks/useStudents";
 import useStoredState from "./hooks/useStoredState";
 import { quests } from "./data/quests";
+import InvitesPage from "./pages/InvitesPage";
 import "./App.css";
 
 const validPersonIds = (value) =>
@@ -25,13 +26,15 @@ function RouteEffects() {
         ? "Discover"
         : pathname === "/saved"
           ? "Saved"
-          : pathname === "/my-profile"
-            ? "My profile"
-            : pathname === "/quests"
-              ? "Quests"
-              : pathname.startsWith("/students/")
-                ? "Student profile"
-                : "Page not found";
+          : pathname === "/invites"
+            ? "Invites"
+            : pathname === "/my-profile"
+              ? "My profile"
+              : pathname === "/quests"
+                ? "Quests"
+                : pathname.startsWith("/students/")
+                  ? "Student profile"
+                  : "Page not found";
     document.title = `${page} · SideQuest`;
     window.scrollTo(0, 0);
     document.querySelector("main")?.focus({ preventScroll: true });
@@ -41,6 +44,35 @@ function RouteEffects() {
 
 export default function App() {
   const resource = useStudents();
+  const [inviteDrafts, setInviteDrafts] = useStoredState(
+    "sidequest-invite-drafts-v1",
+    [],
+    (value) =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          item &&
+          /^\d+$/.test(item.id) &&
+          ["name", "email", "note"].every(
+            (key) => typeof item[key] === "string",
+          ) &&
+          item.note.length <= 500,
+      ),
+  );
+  const startInvite = (person) =>
+    setInviteDrafts((current) =>
+      current.some((draft) => draft.id === person.id)
+        ? current
+        : [
+            ...current,
+            {
+              id: person.id,
+              name: person.name,
+              email: person.email,
+              note: `Hi ${person.firstName || person.name}, want to grab coffee or take a walk after class?`,
+            },
+          ],
+    );
   // New keys keep Assignment 3's fictional IDs separate from actual API IDs.
   const [savedIds, setSavedIds] = useStoredState(
     "sidequest-saved-people-v2",
@@ -88,10 +120,31 @@ export default function App() {
               <StudentProfilePage
                 savedIds={savedIds}
                 onToggleSave={togglePerson}
+                onStartInvite={startInvite}
               />
             }
           />
           <Route path="/my-profile" element={<MyProfilePage />} />
+          <Route
+            path="/invites"
+            element={
+              <InvitesPage
+                drafts={inviteDrafts}
+                onUpdateDraft={(id, note) =>
+                  setInviteDrafts((current) =>
+                    current.map((draft) =>
+                      draft.id === id ? { ...draft, note } : draft,
+                    ),
+                  )
+                }
+                onRemoveDraft={(id) =>
+                  setInviteDrafts((current) =>
+                    current.filter((draft) => draft.id !== id),
+                  )
+                }
+              />
+            }
+          />
           <Route
             path="*"
             element={

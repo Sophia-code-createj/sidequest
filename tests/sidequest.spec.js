@@ -97,7 +97,7 @@ test("saves across routes and refreshes, then removes the saved person", async (
     .getByRole("button", { name: "Unsave Maya Chen", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your next connection starts here." }),
+    page.getByRole("heading", { name: "No saved people yet" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Saved 0", exact: true }),
@@ -126,6 +126,10 @@ test("opens the ID route, loads the individual user, and supports history and em
     page.getByRole("link", { name: "Say hello by email" }),
   ).toHaveAttribute("href", /^mailto:maya%40example.com\?subject=/);
   expect(detailRequests).toBeGreaterThan(0);
+  await page.screenshot({
+    path: "test-results/figma-student-profile-desktop.png",
+    fullPage: true,
+  });
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Maya Chen", exact: true }),
@@ -171,7 +175,7 @@ test("shows loading, empty data, malformed data, and connection errors honestly"
   mode = "empty";
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "The campus directory is quiet." }),
+    page.getByRole("heading", { name: "No students yet" }),
   ).toBeVisible();
   mode = "malformed";
   await page.reload();
@@ -221,7 +225,7 @@ test("keeps quest saves separate from saved students", async ({ page }) => {
     })
     .click();
   await expect(
-    page.getByRole("heading", { name: "A good plan is worth keeping." }),
+    page.getByRole("heading", { name: "No saved quests yet" }),
   ).toBeVisible();
 });
 
@@ -246,7 +250,7 @@ test("saves a personal draft without changing the shared users database", async 
   await page
     .getByLabel("Bio", { exact: true })
     .fill("Looking for a board game buddy.");
-  await page.getByRole("button", { name: "Save draft", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("draft is saved");
   await page.reload();
   await expect(page.getByLabel("First name", { exact: true })).toHaveValue(
@@ -301,10 +305,115 @@ test("fits mobile, keeps keyboard access, and produces no runtime errors", async
     ).toBe(true);
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("First name", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("Change photo", { exact: true })).toBeFocused();
   await page.screenshot({
     path: "test-results/sidequest-mobile.png",
     fullPage: true,
   });
   expect(errors).toEqual([]);
+});
+
+test("matches the revised Figma shell and keeps personal images in their intended pages", async ({
+  page,
+}) => {
+  await mockUsers(page);
+  await page.setViewportSize({ width: 1330, height: 1000 });
+  await page.goto("/");
+  await expect(
+    page.getByText("FIND PEOPLE AT NORTHWESTERN", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("TRY THIS WEEK", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Saved people · 0", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".person-card")).toHaveCount(3);
+  const cards = await page.locator(".person-card").evaluateAll((items) =>
+    items.slice(0, 2).map((item) => ({
+      x: item.getBoundingClientRect().x,
+      y: item.getBoundingClientRect().y,
+    })),
+  );
+  expect(cards[0].y).toBe(cards[1].y);
+  expect(cards[0].x).toBeLessThan(cards[1].x);
+  await page.screenshot({
+    path: "test-results/figma-discover-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "Saved 0", exact: true }).click();
+  for (const image of await page.locator(".campus-photos img").all()) {
+    await expect(image).toBeVisible();
+    await expect
+      .poll(() => image.evaluate((el) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    expect(await image.getAttribute("alt")).toBeTruthy();
+    await image.evaluate((element) => element.decode());
+  }
+  await page.screenshot({
+    path: "test-results/figma-saved-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "My profile", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sophia Jia", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Sophia Jia profile photo" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "My profile", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("link", { name: "Discover", exact: true }),
+  ).not.toHaveAttribute("aria-current");
+  await page.screenshot({
+    path: "test-results/figma-my-profile-desktop.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Outdoors", exact: true }).click();
+  await page.getByRole("button", { name: "Use initials", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Outdoors", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("img", { name: "Sophia Jia profile photo" }),
+  ).toHaveCount(0);
+});
+
+test("prepares an editable invite draft without claiming to send it or writing to the API", async ({
+  page,
+}) => {
+  await mockUsers(page);
+  const writes = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith(api) && request.method() !== "GET")
+      writes.push(request.method());
+  });
+  await page.goto("/students/101");
+  await page.getByRole("button", { name: "Send invite", exact: true }).click();
+  await expect(page).toHaveURL("/invites");
+  await expect(
+    page.getByRole("heading", { name: "Invite Maya Chen", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Short note", { exact: true })
+    .fill("Hi Maya, want to walk the Lakefill on Thursday?");
+  await page.reload();
+  await expect(page.getByLabel("Short note", { exact: true })).toHaveValue(
+    "Hi Maya, want to walk the Lakefill on Thursday?",
+  );
+  await expect(
+    page.getByRole("link", { name: "Open email draft", exact: true }),
+  ).toHaveAttribute("href", /body=Hi%20Maya/);
+  await page
+    .getByRole("button", {
+      name: "Remove invite draft for Maya Chen",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "No invites yet", exact: true }),
+  ).toBeVisible();
+  expect(writes).toEqual([]);
 });
