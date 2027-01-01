@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
+  api,
+  first,
   user,
   otherId,
   sessionFor,
@@ -65,10 +67,24 @@ test("profile appearance persists for its account without adding fields to API w
   page,
 }) => {
   const { writes, switchAccount } = await fixtures(page);
+  await page.route(`${api}/users/me`, (route) =>
+    route.fulfill({
+      json: {
+        ...first,
+        user_profiles: {
+          ...first.user_profiles,
+          interests: ["coffee", "outdoors"],
+        },
+      },
+    }),
+  );
   await page.goto("/my-profile");
   await expect(page.getByLabel("First name", { exact: true })).toHaveValue(
     "Maya",
   );
+  await expect(
+    page.getByRole("button", { name: "Coffee", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page
     .getByLabel("Change photo", { exact: true })
     .setInputFiles("public/images/lakefill.jpg");

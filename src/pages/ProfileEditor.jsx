@@ -118,17 +118,23 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
       .split(",")
       .map((value) => value.trim())
       .filter(Boolean);
-    if (!items.includes(choice) && items.length >= 8) {
+    const selected = hasInterest(choice);
+    if (!selected && items.length >= 8) {
       setSaveError("Choose up to 8 interests.");
       return;
     }
     setInterestText(
-      (items.includes(choice)
-        ? items.filter((item) => item !== choice)
+      (selected
+        ? items.filter((item) => item.toLowerCase() !== choice.toLowerCase())
         : [...items, choice]
       ).join(", "),
     );
     setSaveError("");
+  }
+  function hasInterest(choice) {
+    return interestText
+      .split(",")
+      .some((value) => value.trim().toLowerCase() === choice.toLowerCase());
   }
   function toggleAvailability(choice) {
     setAppearanceDraft((current) => ({
@@ -316,18 +322,10 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
                   <button
                     key={choice}
                     className={`choice-chip${
-                      interestText
-                        .split(",")
-                        .map((value) => value.trim())
-                        .includes(choice)
-                        ? " selected"
-                        : ""
+                      hasInterest(choice) ? " selected" : ""
                     }`}
                     type="button"
-                    aria-pressed={interestText
-                      .split(",")
-                      .map((value) => value.trim())
-                      .includes(choice)}
+                    aria-pressed={hasInterest(choice)}
                     onClick={() => toggleInterest(choice)}
                   >
                     {choice}
