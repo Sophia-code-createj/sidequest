@@ -64,22 +64,19 @@ export default function LoginPage() {
   return (
     <section className="auth-layout content-section top-section">
       <div className="auth-intro">
-        <p className="eyebrow">SMALL PLANS. REAL CONNECTIONS.</p>
+        <p className="eyebrow">FIND PEOPLE AT NORTHWESTERN</p>
         <h1>
-          {signingUp
-            ? "Your people are out there."
-            : "Welcome back to SideQuest."}
+          Good plans.
+          <br />
+          Better company.
         </h1>
-        <p>
-          Sign in to meet students, keep a few good people close, and turn a
-          small plan into a real connection.
-        </p>
+        <p>Find someone for a study break, a lake walk, or a game.</p>
         <Link className="back-link" to="/quests">
           Browse activity ideas →
         </Link>
       </div>
       <form className="auth-form detail-panel" onSubmit={submit}>
-        <h2>{signingUp ? "Create your account" : "Say hello again"}</h2>
+        <h2>{signingUp ? "Create your account" : "Welcome back"}</h2>
         <label>
           Email
           <input

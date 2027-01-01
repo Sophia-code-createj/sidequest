@@ -3,14 +3,20 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteUser, getUserByID } from "../api/users";
 import { useAuth } from "../auth/context";
 import {
-  Avatar,
+  StudentAvatar,
   EmptyState,
   ErrorState,
   LoadingState,
   SaveButton,
 } from "../components/Shared";
 
-function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
+function StudentProfile({
+  id,
+  savedIds,
+  onToggleSave,
+  onDeleted,
+  onStartInvite,
+}) {
   const { user } = useAuth();
   const [person, setPerson] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -83,9 +89,8 @@ function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
       ) : (
         <>
           <section className="profile-banner">
-            <Avatar name={person.name} large />
+            <StudentAvatar person={person} large />
             <div className="profile-identity">
-              <p className="eyebrow">A NEW CAMPUS CONNECTION</p>
               <h1>{person.name}</h1>
               <p>
                 {person.graduationYear
@@ -96,16 +101,27 @@ function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
                 {person.major || "Major not shared"}
               </span>
             </div>
-            <SaveButton
-              name={person.name}
-              saved={savedIds.includes(person.id)}
-              onClick={() => onToggleSave(person.id)}
-            />
+            <div className="profile-banner-actions">
+              <SaveButton
+                name={person.name}
+                saved={savedIds.includes(person.id)}
+                onClick={() => onToggleSave(person.id)}
+              />
+              <button
+                className="primary-button"
+                type="button"
+                onClick={() => {
+                  onStartInvite(person);
+                  navigate("/invites");
+                }}
+              >
+                Send invite
+              </button>
+            </div>
           </section>
           <div className="profile-columns">
             <section className="detail-panel">
-              <p className="eyebrow">THEIR CAMPUS INTRODUCTION</p>
-              <h2>A little about {person.firstName || "them"}.</h2>
+              <h2>About {person.firstName || "them"}</h2>
               <p className="profile-bio">
                 {person.bio ||
                   "They haven’t added an introduction yet. A hello could be a good place to start."}
@@ -125,11 +141,8 @@ function StudentProfile({ id, savedIds, onToggleSave, onDeleted }) {
               <span className="feedback-icon" aria-hidden="true">
                 ↗
               </span>
-              <h2>Turn a hello into a plan.</h2>
-              <p>
-                Introduce yourself, share something in common, and suggest a
-                small campus meet-up.
-              </p>
+              <h2>Make a plan</h2>
+              <p>Say hi and suggest a time to meet.</p>
               {canEmail ? (
                 <a
                   className="primary-button"

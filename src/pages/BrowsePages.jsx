@@ -7,6 +7,7 @@ import {
   PageHeading,
   PersonCard,
   SaveButton,
+  Icon,
 } from "../components/Shared";
 import { quests } from "../data/quests";
 
@@ -14,9 +15,11 @@ function DiscoverTabs() {
   return (
     <nav className="view-switcher" aria-label="Discover views">
       <NavLink to="/" end className="switch">
+        <Icon name="people" />
         People
       </NavLink>
       <NavLink to="/quests" className="switch">
+        <Icon name="quests" />
         Quests
       </NavLink>
     </nav>
@@ -34,6 +37,10 @@ function PeopleBrowser({
   const query = params.get("q") || "";
   const major = params.get("major") || "";
   const year = params.get("year") || "";
+  const interest = params.get("interest") || "";
+  const interests = [
+    ...new Set(allUsers.flatMap((person) => person.interests || [])),
+  ].sort();
   const majors = [
     ...new Set(allUsers.map((person) => person.major).filter(Boolean)),
   ].sort();
@@ -46,11 +53,12 @@ function PeopleBrowser({
         (person) =>
           (!major || person.major === major) &&
           (!year || person.graduationYear === year) &&
-          `${person.name} ${person.major} ${person.bio}`
+          (!interest || person.interests?.includes(interest)) &&
+          `${person.name} ${person.major} ${person.bio} ${(person.interests || []).join(" ")}`
             .toLowerCase()
             .includes(query.trim().toLowerCase()),
       ),
-    [users, query, major, year],
+    [users, query, major, year, interest],
   );
 
   function updateFilter(key, value) {
@@ -62,29 +70,33 @@ function PeopleBrowser({
   }
   function clearFilters() {
     const next = new URLSearchParams(params);
-    for (const key of ["q", "major", "year"]) next.delete(key);
+    for (const key of ["q", "major", "year", "interest"]) next.delete(key);
     setParams(next, { replace: true });
   }
 
   return (
     <>
       <div className="section-heading">
-        <div>
+        <div className="results-title">
           <h2>{isSavedPage ? "Saved people" : "People to meet"}</h2>
-          <p>
-            {isSavedPage
-              ? "Pick up where you left off."
-              : "A shared class. A new perspective. A reason to say hello."}
-          </p>
+          <span className="result-count" role="status">
+            {filtered.length} {filtered.length === 1 ? "student" : "students"}
+          </span>
         </div>
-        <span className="result-count" role="status">
-          {filtered.length} {filtered.length === 1 ? "student" : "students"}
-        </span>
+        {!isSavedPage && (
+          <Link className="saved-shortcut" to="/saved">
+            <Icon name="bookmark" />
+            Saved people · {savedIds.length}
+            <Icon name="arrow" />
+          </Link>
+        )}
       </div>
       <div className="browse-layout">
-        <aside className="filters" aria-label="Filter students">
+        <aside
+          className="filters directory-filters"
+          aria-label="Filter students"
+        >
           <div className="filters-heading">
-            <h2>Find your people</h2>
             <button
               type="button"
               className="clear-button"
@@ -95,13 +107,29 @@ function PeopleBrowser({
           </div>
           <div className="filter-field filter-search">
             <label htmlFor="student-search">Search</label>
-            <input
-              id="student-search"
-              type="search"
-              value={query}
-              onChange={(event) => updateFilter("q", event.target.value)}
-              placeholder="Name, major, or keyword"
-            />
+            <div className="search-input">
+              <Icon name="search" />
+              <input
+                id="student-search"
+                type="search"
+                value={query}
+                onChange={(event) => updateFilter("q", event.target.value)}
+                placeholder="Name, major, or keyword"
+              />
+            </div>
+          </div>
+          <div className="filter-field">
+            <label htmlFor="student-interest">Interest</label>
+            <select
+              id="student-interest"
+              value={interest}
+              onChange={(event) => updateFilter("interest", event.target.value)}
+            >
+              <option value="">Any interest</option>
+              {interests.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
           </div>
           <div className="filter-field">
             <label htmlFor="student-major">Major</label>
@@ -129,7 +157,6 @@ function PeopleBrowser({
               ))}
             </select>
           </div>
-          <p className="filter-tip">A little curiosity goes a long way.</p>
         </aside>
         <div className="people-grid">
           {filtered.length ? (
@@ -145,8 +172,8 @@ function PeopleBrowser({
             <EmptyState
               title={
                 isSavedPage && !users.length
-                  ? "Your next connection starts here."
-                  : "No students match just yet."
+                  ? "No saved people yet"
+                  : "No students found"
               }
               action={
                 isSavedPage && !users.length ? (
@@ -162,7 +189,7 @@ function PeopleBrowser({
             >
               {isSavedPage && !users.length
                 ? "Save someone from Discover to find them here later."
-                : "Try another name, major, or graduation year."}
+                : "Try another search or clear your filters."}
             </EmptyState>
           )}
         </div>
@@ -176,11 +203,7 @@ function UsersContent({ resource, children }) {
   if (resource.error)
     return <ErrorState message={resource.error} onRetry={resource.retry} />;
   if (!resource.users.length)
-    return (
-      <EmptyState title="The campus directory is quiet.">
-        No students have been added yet. Check back soon.
-      </EmptyState>
-    );
+    return <EmptyState title="No students yet">Check back later.</EmptyState>;
   return children;
 }
 
@@ -189,27 +212,25 @@ export function DiscoverPage({ resource, savedIds, onToggleSave }) {
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div>
-          <p className="eyebrow">SMALL PLANS. REAL CONNECTIONS.</p>
+          <p className="eyebrow">FIND PEOPLE AT NORTHWESTERN</p>
           <h1 id="hero-title">
             Good plans.
             <br />
             Better company.
           </h1>
           <p>
-            Meet Northwestern students. Find a little common ground. Make your
-            next small plan.
+            Find someone for a study break,
+            <br />a lake walk, or a game.
           </p>
         </div>
         <Link className="hero-quest" to="/quests">
-          <span className="eyebrow">A QUEST IN THE WILD</span>
+          <span className="eyebrow">TRY THIS WEEK</span>
           <strong>
-            A sunset lap
+            Up for a walk
             <br />
             around the lake?
           </strong>
-          <span>
-            FIND YOUR NEXT QUEST <span aria-hidden="true">↗</span>
-          </span>
+          <span>OUTDOORS / LOW KEY</span>
         </Link>
       </section>
       <DiscoverTabs />
@@ -261,11 +282,8 @@ export function QuestsPage({ savedQuestIds, onToggleQuest }) {
   return (
     <>
       <div className="content-section top-section">
-        <PageHeading
-          eyebrow="A LITTLE INSPIRATION"
-          title="Small plans worth making."
-        >
-          Start with an idea. Make it your own.
+        <PageHeading eyebrow="AROUND CAMPUS" title="Quests to try">
+          Pick something to do after class.
         </PageHeading>
         <DiscoverTabs />
         <p className="section-note">
@@ -298,65 +316,78 @@ export function SavedPage({
     savedQuestIds.includes(quest.id),
   );
   return (
-    <div className="content-section top-section">
-      <PageHeading
-        eyebrow="YOUR SAVED PEOPLE & PLANS"
-        title={
-          <>
-            Good company,
+    <div className="saved-page">
+      <section className="hero saved-hero" aria-labelledby="saved-title">
+        <div>
+          <p className="eyebrow">YOUR SAVED PEOPLE & PLANS</p>
+          <h1 id="saved-title">
+            People you’ve
             <br />
-            kept close.
-          </>
-        }
-      >
-        Come back to the people and ideas you want to know better.
-      </PageHeading>
-      <nav className="view-switcher" aria-label="Saved views">
-        <Link
-          className={`switch${!showingQuests ? " active" : ""}`}
-          to="/saved"
-          aria-current={!showingQuests ? "page" : undefined}
-        >
-          People ({savedIds.length})
-        </Link>
-        <Link
-          className={`switch${showingQuests ? " active" : ""}`}
-          to="/saved?view=quests"
-          aria-current={showingQuests ? "page" : undefined}
-        >
-          Quests ({savedQuestIds.length})
-        </Link>
-      </nav>
-      {showingQuests ? (
-        savedQuests.length ? (
-          <QuestGrid
-            items={savedQuests}
-            savedQuestIds={savedQuestIds}
-            onToggleQuest={onToggleQuest}
+            saved.
+          </h1>
+          <p>Find the people and plans you saved.</p>
+        </div>
+        <div className="campus-photos">
+          <img
+            className="library-photo"
+            src="/images/library.png"
+            alt="Sunlight through the tall windows of the campus library reading room"
           />
-        ) : (
-          <EmptyState
-            title="A good plan is worth keeping."
-            action={
-              <Link className="primary-button" to="/quests">
-                Browse quests
-              </Link>
-            }
+          <img
+            className="lakefill-photo"
+            src="/images/lakefill.jpg"
+            alt="Fountains and trees by the Lakefill on a clear day"
+          />
+        </div>
+      </section>
+      <div className="content-section">
+        <nav className="view-switcher" aria-label="Saved views">
+          <Link
+            className={`switch${!showingQuests ? " active" : ""}`}
+            to="/saved"
+            aria-current={!showingQuests ? "page" : undefined}
           >
-            Save an activity idea to find it here later.
-          </EmptyState>
-        )
-      ) : (
-        <UsersContent resource={resource}>
-          <PeopleBrowser
-            users={savedPeople}
-            allUsers={resource.users}
-            savedIds={savedIds}
-            onToggleSave={onToggleSave}
-            isSavedPage
-          />
-        </UsersContent>
-      )}
+            People ({savedIds.length})
+          </Link>
+          <Link
+            className={`switch${showingQuests ? " active" : ""}`}
+            to="/saved?view=quests"
+            aria-current={showingQuests ? "page" : undefined}
+          >
+            Quests ({savedQuestIds.length})
+          </Link>
+        </nav>
+        {showingQuests ? (
+          savedQuests.length ? (
+            <QuestGrid
+              items={savedQuests}
+              savedQuestIds={savedQuestIds}
+              onToggleQuest={onToggleQuest}
+            />
+          ) : (
+            <EmptyState
+              title="No saved quests yet"
+              action={
+                <Link className="primary-button" to="/quests">
+                  Browse quests
+                </Link>
+              }
+            >
+              Save an activity idea to find it here later.
+            </EmptyState>
+          )
+        ) : (
+          <UsersContent resource={resource}>
+            <PeopleBrowser
+              users={savedPeople}
+              allUsers={resource.users}
+              savedIds={savedIds}
+              onToggleSave={onToggleSave}
+              isSavedPage
+            />
+          </UsersContent>
+        )}
+      </div>
     </div>
   );
 }

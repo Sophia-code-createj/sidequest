@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createUser, getMyProfile, updateUser, ApiError } from "../api/users";
+import { profilePhoto } from "../data/profilePhotos";
+import { availabilityOptions, useAppearance } from "../profile/context";
 import {
   Avatar,
   EmptyState,
@@ -23,6 +25,8 @@ const emptyForm = {
 const today = new Date().toISOString().slice(0, 10);
 
 function ProfileEditor({ id, onSaved, isMyProfile = false }) {
+  const { appearance, saveAppearance } = useAppearance();
+  const [appearanceDraft, setAppearanceDraft] = useState(appearance);
   const [form, setForm] = useState(emptyForm);
   const [original, setOriginal] = useState(emptyForm);
   const [loading, setLoading] = useState(Boolean(id));
@@ -78,12 +82,61 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
       const person = id
         ? await updateUser(id, details)
         : await createUser(details);
+      saveAppearance(appearanceDraft);
       onSaved(person);
       navigate(`/students/${person.id}`);
     } catch (failure) {
       setSaveError(failure.message);
       setSaving(false);
     }
+  }
+
+  function changePhoto(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (
+      !["image/png", "image/jpeg"].includes(file.type) ||
+      file.size > 1_000_000
+    ) {
+      setSaveError("Choose a JPG or PNG smaller than 1 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAppearanceDraft((current) => ({
+        ...current,
+        photo: String(reader.result),
+      }));
+      setSaveError("");
+    };
+    reader.onerror = () =>
+      setSaveError("Couldn’t open that photo. Try another one.");
+    reader.readAsDataURL(file);
+  }
+  function toggleInterest(choice) {
+    const items = interestText
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!items.includes(choice) && items.length >= 8) {
+      setSaveError("Choose up to 8 interests.");
+      return;
+    }
+    setInterestText(
+      (items.includes(choice)
+        ? items.filter((item) => item !== choice)
+        : [...items, choice]
+      ).join(", "),
+    );
+    setSaveError("");
+  }
+  function toggleAvailability(choice) {
+    setAppearanceDraft((current) => ({
+      ...current,
+      availability: current.availability.includes(choice)
+        ? current.availability.filter((item) => item !== choice)
+        : [...current.availability, choice],
+    }));
   }
 
   if (loading)
@@ -124,27 +177,57 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
     "Your name here";
   return (
     <div className="content-section top-section">
-      <PageHeading
-        eyebrow="YOUR CAMPUS INTRODUCTION"
-        title={isMyProfile ? "My profile" : "Edit profile"}
-      >
-        A little about you goes a long way.
+      <PageHeading title={isMyProfile ? "My profile" : "Edit profile"}>
+        Tell people what you’re into.
       </PageHeading>
       <p className="section-note">
         {id
           ? "Update your introduction in the SideQuest directory."
           : "Create a profile to introduce yourself in the SideQuest directory."}
       </p>
-      <section className="profile-banner">
-        <Avatar name={name} large />
+      <section className="profile-banner own-profile-banner">
+        <Avatar
+          name={name}
+          large
+          photo={
+            appearanceDraft.photo === "initials"
+              ? ""
+              : appearanceDraft.photo || profilePhoto({ id, name })
+          }
+        />
         <div className="profile-identity">
-          <p className="eyebrow">PREVIEW</p>
           <h2>{name}</h2>
           <p>
             {form.major || "Your major"}
             {form.graduationYear ? ` · Class of ${form.graduationYear}` : ""}
           </p>
         </div>
+        <div className="photo-controls">
+          <label className="secondary-button photo-picker">
+            Change photo
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/png,image/jpeg"
+              disabled={saving}
+              onChange={changePhoto}
+            />
+          </label>
+          <button
+            className="text-button"
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              setAppearanceDraft((current) => ({
+                ...current,
+                photo: "initials",
+              }))
+            }
+          >
+            Use initials
+          </button>
+        </div>
+        <p className="photo-hint">Photo optional. Your initials work too.</p>
       </section>
       <form onSubmit={submit}>
         <fieldset className="profile-form" disabled={saving} aria-busy={saving}>
@@ -209,20 +292,48 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
                 placeholder="e.g. 2029"
               />
             </label>
-          </div>
-          <div>
-            <h2>A reason to say hello</h2>
             <div className="editor-field">
               <label htmlFor="profile-bio">Bio</label>
               <textarea
                 id="profile-bio"
                 name="bio"
-                rows={5}
+                rows={4}
                 maxLength={500}
                 value={form.bio}
                 onChange={update}
-                placeholder="What’s a small plan you’d like company for?"
+                placeholder="A sentence or two is enough."
               />
+            </div>
+          </div>
+          <div className="profile-preferences">
+            <h2>Your interests</h2>
+            <p className="small-note">
+              Choose a few, or add your own. Up to 8.
+            </p>
+            <div className="choice-list">
+              {["Outdoors", "Study", "Creative", "Games", "Coffee", "Film"].map(
+                (choice) => (
+                  <button
+                    key={choice}
+                    className={`choice-chip${
+                      interestText
+                        .split(",")
+                        .map((value) => value.trim())
+                        .includes(choice)
+                        ? " selected"
+                        : ""
+                    }`}
+                    type="button"
+                    aria-pressed={interestText
+                      .split(",")
+                      .map((value) => value.trim())
+                      .includes(choice)}
+                    onClick={() => toggleInterest(choice)}
+                  >
+                    {choice}
+                  </button>
+                ),
+              )}
             </div>
             <label>
               Interests (up to 8, separated by commas)
@@ -233,6 +344,27 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
                 placeholder="Coffee, Film, Lake walks"
               />
             </label>
+            <fieldset className="choice-fieldset">
+              <legend>Usually free</legend>
+              <div className="availability-list">
+                {availabilityOptions.map((choice) => (
+                  <label key={choice}>
+                    <input
+                      type="checkbox"
+                      checked={appearanceDraft.availability.includes(choice)}
+                      onChange={() => toggleAvailability(choice)}
+                    />
+                    {choice}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <p className="local-note">
+              Photo and availability are saved on this device for your account.
+            </p>
+          </div>
+          <div className="profile-contact">
+            <h2>Contact & visibility</h2>
             <label>
               Contact email
               <input
@@ -261,6 +393,7 @@ function ProfileEditor({ id, onSaved, isMyProfile = false }) {
               onClick={() => {
                 setForm(original);
                 setInterestText(original.interests.join(", "));
+                setAppearanceDraft(appearance);
                 setSaveError("");
               }}
             >

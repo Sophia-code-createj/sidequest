@@ -17,7 +17,7 @@ async function request(path, { signal, method = "GET", data } = {}) {
   const cancel = () => controller.abort();
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
-  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+  const timeout = window.setTimeout(() => controller.abort(), 75_000);
   try {
     const token = await getAccessToken();
     if (!token) throw new ApiError("Sign in to continue.", 401);
@@ -48,7 +48,7 @@ async function request(path, { signal, method = "GET", data } = {}) {
     throw new ApiError(
       error.name === "AbortError"
         ? "The API took too long to respond. Please try again."
-        : "We could not reach the SideQuest API. Make sure the local API and database are running, then try again.",
+        : "We could not reach SideQuest. Give it a moment and try again.",
     );
   } finally {
     window.clearTimeout(timeout);

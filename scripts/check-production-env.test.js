@@ -8,9 +8,9 @@ const valid = {
   VITE_SUPABASE_URL: "https://example.supabase.co",
   VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fixture",
 };
-test("production accepts live HTTPS configuration", () =>
+test("[SQ-CFG-001] production accepts live HTTPS configuration", () =>
   assert.doesNotThrow(() => checkProductionEnv(valid)));
-test("production rejects localhost, placeholders, and private keys", () => {
+test("[SQ-CFG-002] production rejects localhost, placeholders, and private keys", () => {
   for (const change of [
     { VITE_API_URL: "http://127.0.0.1:3001" },
     { VITE_API_URL: "https://YOUR_SERVICE.onrender.com" },
@@ -20,7 +20,7 @@ test("production rejects localhost, placeholders, and private keys", () => {
   ])
     assert.throws(() => checkProductionEnv({ ...valid, ...change }));
 });
-test("the production CLI check fails instead of silently building a localhost release", () => {
+test("[SQ-CFG-003] the production CLI check fails instead of silently building a localhost release", () => {
   const result = spawnSync(
     process.execPath,
     ["scripts/check-production-env.js"],

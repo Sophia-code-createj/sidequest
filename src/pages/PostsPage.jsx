@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { createPost, deletePost, getPosts } from "../api/posts";
 import { useAuth } from "../auth/context";
 import {
-  Avatar,
+  StudentAvatar,
   EmptyState,
   ErrorState,
   LoadingState,
@@ -121,8 +121,15 @@ export default function PostsPage({ myProfile }) {
           {posts.map((post) => (
             <article className="detail-panel campus-post" key={post.id}>
               <div className="post-author">
-                <Avatar
-                  name={`${post.author?.first_name || ""} ${post.author?.last_name || ""}`}
+                <StudentAvatar
+                  person={{
+                    id: String(post.author_id),
+                    authUserId:
+                      String(post.author_id) === myProfile?.id
+                        ? user.id
+                        : post.author?.auth_user_id,
+                    name: `${post.author?.first_name || ""} ${post.author?.last_name || ""}`,
+                  }}
                 />
                 <div>
                   <Link to={`/students/${post.author_id}`}>

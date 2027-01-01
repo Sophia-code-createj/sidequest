@@ -2,6 +2,18 @@
 
 A purple and cream campus connection app with shared Supabase authentication, profiles, saved people, and campus plans.
 
+## Final Figma interface release
+
+The `main` branch combines Assignments 3–7 with the revised SideQuest interface: the original “Good plans. Better company.” headline, natural campus copy, centered People/Quests controls, horizontal filters, two-column people cards, shared navigation/footer and the owner's campus photographs. The existing Firebase address remains [disc-project-5183a.web.app](https://disc-project-5183a.web.app/).
+
+The complete Assignment 7 application is retained: Supabase authentication and session restoration, protected routes, the real Render API, account-scoped bookmarks, owned profile editing/deletion and author-linked campus posts. Names and profile details come from the actual signed-in account. The supplied Sophia portrait is associated only with her existing directory profile; other students keep their own initials.
+
+The new Interest filter uses the interests returned by the joined API. Major and graduation-year filters remain available. The profile editor still saves real public/private fields through the API and supports up to eight interests. Optional photo overrides and availability preferences are clearly marked as device-local and scoped to the account. Invites are account-local email drafts; opening a mail composer does not send an email automatically or simulate another student's acceptance.
+
+Figma-exported icons, original campus photographs and licensed Inter fonts are served locally by Hosting. Existing homework branches preserve their checkpoints; the combined source for submission is [public main](https://github.com/Sophia-code-createj/sidequest/tree/main). Backend source is in the separate [users-api main](https://github.com/Sophia-code-createj/users-api/tree/main).
+
+Release checks: 42 browser tests passed, including sign-in/out, session restoration, protected pages, owned profile CRUD, campus posts, account isolation and the new Figma views. The three production-configuration tests and Firebase Hosting emulator route/asset checks also passed. The API wait limit accommodates a sleeping free Render instance. The original authentication code, public Supabase configuration and backend endpoints are retained.
+
 **Status: Assignment 7's core requirements are implemented and verified on the live [Firebase frontend](https://disc-project-5183a.web.app) and [Render backend](https://sidequest-users-api.onrender.com/health).** Both releases succeeded on December 29, 2026. Authenticated data loading, saved people, session restoration, sign-out, protected routes, and production CORS passed live checks. Work is on hw-7, based on hw-6.
 
 ## Shared authentication

@@ -1,179 +1,14 @@
 import { expect, test } from "@playwright/test";
-
-const api = "http://127.0.0.1:3001";
-const authUrl = "http://127.0.0.1:54321";
-const accountId = "11111111-1111-4111-8111-111111111111";
-const otherId = "22222222-2222-4222-8222-222222222222";
-const user = {
-  id: accountId,
-  email: "private-login@example.com",
-  aud: "authenticated",
-  app_metadata: { role: "student" },
-  user_metadata: { role: "admin" },
-};
-// Synthetic session used only by intercepted HTTP fixtures, never a real project token.
-const payload = Buffer.from(
-  JSON.stringify({ sub: accountId, exp: 4102444800, role: "authenticated" }),
-).toString("base64url");
-const session = {
-  access_token: `eyJhbGciOiJIUzI1NiJ9.${payload}.test-fixture`,
-  refresh_token: "fixture-refresh",
-  token_type: "bearer",
-  expires_in: 3600,
-  expires_at: 4102444800,
+import {
+  api,
   user,
-};
-const first = {
-  id: 1,
-  auth_user_id: accountId,
-  first_name: "Maya",
-  last_name: "Chen",
-  email: user.email,
-  major: "Computer Science",
-  graduation_year: 2028,
-  user_profiles: {
-    id: 1,
-    bio: "Coffee walks after class.",
-    interests: ["Coffee", "Outdoors"],
-    contact_email: "contact@example.com",
-    date_of_birth: "2000-01-02",
-  },
-};
-const second = {
-  id: 2,
-  auth_user_id: otherId,
-  first_name: "Eli",
-  last_name: "Patel",
-  major: "Design",
-  graduation_year: 2029,
-  user_profiles: {
-    id: 2,
-    bio: "A new board game?",
-    interests: ["Games"],
-    contact_email: "",
-  },
-};
+  session,
+  first,
+  second,
+  fixtures,
+} from "./support/sidequest-fixture.js";
 
-async function fixtures(page, { signedIn = true, ownProfile = true } = {}) {
-  let mine = ownProfile ? structuredClone(first) : null;
-  let directory = ownProfile
-    ? [structuredClone(first), structuredClone(second)]
-    : [structuredClone(second)];
-  let posts = [
-    {
-      id: 5,
-      author_id: 2,
-      body: "A plan from someone else.",
-      created_at: "2026-01-01T12:00:00Z",
-      author: { first_name: "Eli", last_name: "Patel" },
-    },
-  ];
-  const writes = [];
-  if (signedIn)
-    await page.addInitScript(
-      (value) => localStorage.setItem("sidequest-auth", JSON.stringify(value)),
-      session,
-    );
-  await page.route(`${authUrl}/auth/v1/**`, (route) => {
-    const path = route.request().url();
-    if (path.includes("/logout")) return route.fulfill({ status: 204 });
-    if (path.includes("/token")) return route.fulfill({ json: session });
-    if (path.includes("/signup"))
-      return route.fulfill({ json: { user, session: null } });
-    return route.fulfill({ json: user });
-  });
-  const publicProfile = (profile) => {
-    const { email: _email, ...result } = profile;
-    const { date_of_birth: _dateOfBirth, ...joined } = profile.user_profiles;
-    return { ...result, user_profiles: joined };
-  };
-  await page.route(`${api}/**`, async (route) => {
-    const request = route.request();
-    const path = new URL(request.url()).pathname;
-    const method = request.method();
-    const data =
-      method === "POST" || method === "PUT" ? request.postDataJSON() : null;
-    if (method !== "GET")
-      writes.push({
-        path,
-        method,
-        data,
-        authorization: request.headers().authorization,
-      });
-    if (path === "/users/profiles")
-      return route.fulfill({ json: directory.map(publicProfile) });
-    if (path === "/users/me")
-      return route.fulfill(
-        mine
-          ? { json: mine }
-          : { status: 404, json: { error: "Create your profile." } },
-      );
-    if (path === "/posts") {
-      if (method === "POST") {
-        const post = {
-          id: 6,
-          author_id: mine.id,
-          body: data.body,
-          created_at: new Date().toISOString(),
-          author: { first_name: mine.first_name, last_name: mine.last_name },
-        };
-        posts = [post, ...posts];
-        return route.fulfill({ status: 201, json: post });
-      }
-      return route.fulfill({ json: posts });
-    }
-    if (path.startsWith("/posts/") && method === "DELETE") {
-      posts = posts.filter(
-        (post) => post.id !== Number(path.split("/").at(-1)),
-      );
-      return route.fulfill({ status: 204 });
-    }
-    const id = Number(path.split("/").at(-1));
-    if (
-      (path === "/users" && method === "POST") ||
-      (path.startsWith("/users/") && method === "PUT")
-    ) {
-      mine = {
-        id: method === "POST" ? 3 : id,
-        auth_user_id: accountId,
-        email: user.email,
-        first_name: data.first_name,
-        last_name: data.last_name,
-        major: data.major,
-        graduation_year: data.graduation_year,
-        user_profiles: {
-          id: 3,
-          bio: data.bio,
-          interests: data.interests,
-          contact_email: data.contact_email,
-          date_of_birth: data.date_of_birth,
-        },
-      };
-      directory = [
-        ...directory.filter((profile) => profile.id !== mine.id),
-        mine,
-      ];
-      return route.fulfill({
-        status: method === "POST" ? 201 : 200,
-        json: mine,
-      });
-    }
-    if (method === "DELETE") {
-      directory = directory.filter((profile) => profile.id !== id);
-      if (mine?.id === id) mine = null;
-      return route.fulfill({ status: 204 });
-    }
-    const profile = directory.find((profile) => profile.id === id);
-    return route.fulfill(
-      profile
-        ? { json: publicProfile(profile) }
-        : { status: 404, json: { error: "Not found" } },
-    );
-  });
-  return { writes };
-}
-
-test("redirects signed-out users to login and does not fetch the protected directory", async ({
+test("[SQ-BASE-001] redirects signed-out users to login and does not fetch the protected directory", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -194,10 +29,14 @@ test("redirects signed-out users to login and does not fetch the protected direc
     page.locator("header").getByRole("link", { name: "Sign up", exact: true }),
   ).toHaveAttribute("href", "/login?mode=signup");
   expect(requests).toBe(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
 
-test("signs in and sends the session token to the joined endpoint", async ({
+test("[SQ-BASE-002] signs in and sends the session token to the joined endpoint", async ({
   page,
 }) => {
   await fixtures(page, { signedIn: false });
@@ -226,7 +65,7 @@ test("signs in and sends the session token to the joined endpoint", async ({
   await expect(page.locator(".person-card").first()).toContainText("Outdoors");
 });
 
-test("filters joined profiles and saves people across navigation and reload", async ({
+test("[SQ-BASE-003] filters joined profiles and saves people across navigation and reload", async ({
   page,
 }) => {
   await fixtures(page);
@@ -247,11 +86,11 @@ test("filters joined profiles and saves people across navigation and reload", as
     .getByRole("button", { name: "Unsave Maya Chen", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your next connection starts here." }),
+    page.getByRole("heading", { name: "No saved people yet" }),
   ).toBeVisible();
 });
 
-test("keeps private data out of other profiles and blocks their edit controls", async ({
+test("[SQ-BASE-004] keeps private data out of other profiles and blocks their edit controls", async ({
   page,
 }) => {
   await fixtures(page);
@@ -273,7 +112,7 @@ test("keeps private data out of other profiles and blocks their edit controls", 
   ).toBeVisible();
 });
 
-test("creates a profile, edits joined/private fields, and deletes only after confirmation", async ({
+test("[SQ-BASE-005] creates a profile, edits joined/private fields, and deletes only after confirmation", async ({
   page,
 }) => {
   const { writes } = await fixtures(page, { ownProfile: false });
@@ -330,7 +169,7 @@ test("creates a profile, edits joined/private fields, and deletes only after con
   ]);
 });
 
-test("creates and removes own posts while leaving others untouched", async ({
+test("[SQ-BASE-006] creates and removes own posts while leaving others untouched", async ({
   page,
 }) => {
   await fixtures(page);
@@ -353,7 +192,9 @@ test("creates and removes own posts while leaving others untouched", async ({
   );
 });
 
-test("signs out and removes protected content from view", async ({ page }) => {
+test("[SQ-BASE-007] signs out and removes protected content from view", async ({
+  page,
+}) => {
   await fixtures(page);
   await page.goto("/");
   await expect(page.locator(".person-card")).toHaveCount(2);
@@ -365,7 +206,9 @@ test("signs out and removes protected content from view", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("recovers from a failed protected request", async ({ page }) => {
+test("[SQ-BASE-008] recovers from a failed protected request", async ({
+  page,
+}) => {
   await fixtures(page);
   let fail = true;
   await page.route(`${api}/users/profiles`, (route) =>
@@ -382,7 +225,7 @@ test("recovers from a failed protected request", async ({ page }) => {
   await expect(page.locator(".person-card")).toHaveCount(2);
 });
 
-test("signup tells the user when email confirmation is needed", async ({
+test("[SQ-BASE-009] signup tells the user when email confirmation is needed", async ({
   page,
 }) => {
   await fixtures(page, { signedIn: false });
@@ -395,7 +238,9 @@ test("signup tells the user when email confirmation is needed", async ({
   await expect(page.getByRole("status")).toContainText("Check your email");
 });
 
-test("mobile routes have no overflow or runtime errors", async ({ page }) => {
+test("[SQ-BASE-010] mobile routes have no overflow or runtime errors", async ({
+  page,
+}) => {
   await fixtures(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = [];

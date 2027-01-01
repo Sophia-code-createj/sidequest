@@ -12,8 +12,11 @@ import { useAuth } from "./auth/context";
 import { getMyProfile } from "./api/users";
 import LoginPage from "./pages/LoginPage";
 import PostsPage from "./pages/PostsPage";
+import InvitesPage from "./pages/InvitesPage";
+import { AppearanceProvider } from "./profile/AppearanceContext";
 import { ErrorState, LoadingState } from "./components/Shared";
 import "./App.css";
+import "./A7.css";
 
 const validPersonIds = (value) =>
   Array.isArray(value) &&
@@ -32,11 +35,14 @@ function RouteEffects() {
         "/": "Discover",
         "/login": "Sign in",
         "/posts": "Campus plans",
+        "/invites": "Invites",
         "/saved": "Saved",
         "/my-profile": "My profile",
         "/quests": "Quests",
       }[pathname] ||
-      (pathname.startsWith("/students/") ? "Student profile" : "Page not found");
+      (pathname.startsWith("/students/")
+        ? "Student profile"
+        : "Page not found");
     document.title = `${page} · SideQuest`;
     window.scrollTo(0, 0);
     document.querySelector("main")?.focus({ preventScroll: true });
@@ -47,6 +53,35 @@ function RouteEffects() {
 function SiteApp() {
   const { user } = useAuth();
   const resource = useStudents(user?.id || "");
+  const [inviteDrafts, setInviteDrafts] = useStoredState(
+    `sidequest-invite-drafts-${user?.id || "guest"}`,
+    [],
+    (value) =>
+      Array.isArray(value) &&
+      value.every(
+        (item) =>
+          item &&
+          /^\d+$/.test(item.id) &&
+          ["name", "email", "note"].every(
+            (key) => typeof item[key] === "string",
+          ) &&
+          item.note.length <= 500,
+      ),
+  );
+  const startInvite = (person) =>
+    setInviteDrafts((current) =>
+      current.some((draft) => draft.id === person.id)
+        ? current
+        : [
+            ...current,
+            {
+              id: person.id,
+              name: person.name,
+              email: person.contactEmail || "",
+              note: `Hi ${person.firstName || person.name}, want to grab coffee or take a walk after class?`,
+            },
+          ],
+    );
   const [myProfile, setMyProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(Boolean(user));
   const [profileError, setProfileError] = useState("");
@@ -151,10 +186,31 @@ function SiteApp() {
                 savedIds={savedIds}
                 onToggleSave={togglePerson}
                 onDeleted={profileDeleted}
+                onStartInvite={startInvite}
               />,
             )}
           />
           <Route path="/my-profile" element={protectedPage(profilePage())} />
+          <Route
+            path="/invites"
+            element={protectedPage(
+              <InvitesPage
+                drafts={inviteDrafts}
+                onUpdateDraft={(id, note) =>
+                  setInviteDrafts((current) =>
+                    current.map((draft) =>
+                      draft.id === id ? { ...draft, note } : draft,
+                    ),
+                  )
+                }
+                onRemoveDraft={(id) =>
+                  setInviteDrafts((current) =>
+                    current.filter((draft) => draft.id !== id),
+                  )
+                }
+              />,
+            )}
+          />
           <Route
             path="/students/:id/edit"
             element={protectedPage(profilePage(true))}
@@ -190,5 +246,12 @@ function SiteApp() {
 
 export default function App() {
   const { user } = useAuth();
-  return <SiteApp key={user?.id || "signed-out"} />;
+  return (
+    <AppearanceProvider
+      key={user?.id || "signed-out"}
+      accountId={user?.id || "guest"}
+    >
+      <SiteApp />
+    </AppearanceProvider>
+  );
 }
