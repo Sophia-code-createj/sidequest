@@ -1,0 +1,100 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/assets/index-DCTCEamX.js",
+    "status": 200,
+    "content_type": "text/javascript; charset=utf-8",
+    "bytes": 517945,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/assets/index-d-vGtoND.css",
+    "status": 200,
+    "content_type": "text/css; charset=utf-8",
+    "bytes": 22593,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/fonts/inter-400.ttf",
+    "status": 200,
+    "content_type": "font/ttf",
+    "bytes": 324820,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/fonts/inter.css",
+    "status": 200,
+    "content_type": "text/css; charset=utf-8",
+    "bytes": 784,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/images/lakefill-card.jpg",
+    "status": 200,
+    "content_type": "image/jpeg",
+    "bytes": 87884,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/images/library-card.jpg",
+    "status": 200,
+    "content_type": "image/jpeg",
+    "bytes": 88961,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/invites",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/login",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/my-profile",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/posts",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/saved",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/sidequest.svg",
+    "status": 200,
+    "content_type": "image/svg+xml",
+    "bytes": 253,
+    "sha256_matches_build": true
+  },
+  {
+    "path": "/students/5",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 669,
+    "sha256_matches_build": true
+  }
+]

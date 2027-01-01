@@ -14,7 +14,7 @@ Figma-exported icons, original campus photographs and licensed Inter fonts are s
 
 Release checks: 42 browser tests passed, including sign-in/out, session restoration, protected pages, owned profile CRUD, campus posts, account isolation and the new Figma views. The three production-configuration tests and Firebase Hosting emulator route/asset checks also passed. The API wait limit accommodates a sleeping free Render instance. The original authentication code, public Supabase configuration and backend endpoints are retained.
 
-**Status: Assignment 7's core requirements are implemented and verified on the live [Firebase frontend](https://disc-project-5183a.web.app) and [Render backend](https://sidequest-users-api.onrender.com/health).** Both releases succeeded on December 29, 2026. Authenticated data loading, saved people, session restoration, sign-out, protected routes, and production CORS passed live checks. Work is on hw-7, based on hw-6.
+**Status: the latest Figma interface is published on the [Firebase frontend](https://disc-project-5183a.web.app), with Assignment 7 authentication and the existing [Render backend](https://sidequest-users-api.onrender.com/health) retained.** Submit the combined `main` branches linked above. See the [interface release record](docs/figma-interface-release.md) for the current checks and their limits. The original Assignment 7 deployment succeeded on December 29, 2026; the homework branches preserve those checkpoints.
 
 ## Shared authentication
 
@@ -61,6 +61,8 @@ npm test -- --workers=3
 Browser fixtures cover shared login/signup, guest/member navigation, protected pages, account-scoped saved data, profile/post flows, sign-out, and mobile layout. They use a separate local test server and explicit Auth/API fixtures.
 
 The real Firebase Hosting emulator also passed four direct SPA route checks and the built JavaScript asset check. It runs locally with a demo project on port 5008 and does not deploy anything.
+
+### Original Assignment 7 live checks — December 29, 2026
 
 The live Render health check passed, both exact Firebase CORS preflights returned 204, anonymous profile access returned 401, and a different origin returned 403. On Firebase, /, /saved, /my-profile, /students/5, and /login returned 200 with the exact deployed SPA index. The JavaScript asset returned 200 with the correct MIME type, matched the local release, and included the real Render API URL. The production guest correctly reached the sign-in page and saw Sign in/Sign up navigation.
 

@@ -1,6 +1,6 @@
 # Assignment 7 deployment checklist
 
-The code is on hw-7 in both repositories. Render and Firebase Hosting are live.
+The combined submission source is on `main` in both repositories; `hw-7` retains the original assignment checkpoint. Render and Firebase Hosting are live. The frontend now includes the final Figma interface while preserving Assignment 7 authentication and API integration. See the [current interface release record](figma-interface-release.md).
 
 ## Current deployment status — December 29, 2026
 
